@@ -11,9 +11,42 @@
 // 在 astro build 之后运行：node scripts/generate-sitemap.cjs
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const SITE = 'https://jsonversal.com';
 const DIST = path.join(__dirname, '..', 'dist');
+const APP_DIR = path.join(__dirname, '..');
+
+// 用 git 历史推导每个源页面的真实「最后修改日」。
+// 原实现用 dist 产物 mtime，而 dist 每次构建都是全新的 ——
+// 结果全站 URL 的 lastmod 永远等于今天，Google 会判定该字段不可信并整个忽略。
+// 这里改为查源 .astro 文件的最后提交日期，一次 git 调用建好映射。
+function buildGitDateMap() {
+  const map = new Map();
+  try {
+    const out = execSync(
+      'git log --format=__C__%ad --date=short --name-only -- src/pages',
+      { cwd: APP_DIR, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
+    let cur = null;
+    for (const line of out.split('\n')) {
+      if (line.startsWith('__C__')) { cur = line.slice(5).trim(); continue; }
+      const f = line.trim();
+      // git log 从新到旧输出，首次命中即最新一次提交
+      if (!f || !cur) continue;
+      // git --name-only 输出的是仓库根相对路径（如 apps/main/src/pages/tools/x/index.astro），
+      // 这里归一化成「相对 src/pages/ 的路径」，避免把目录层级写死。
+      const i = f.indexOf('src/pages/');
+      const key = i >= 0 ? f.slice(i + 10) : f;
+      if (!map.has(key)) map.set(key, cur);
+    }
+  } catch (e) {
+    console.warn('  WARN git 历史读取失败，lastmod 回退为构建时间: ' + e.message);
+  }
+  return map;
+}
+
+const GIT_DATES = buildGitDateMap();
 
 // 按栏自分组的桶
 const BUCKETS = {
@@ -38,7 +71,10 @@ function walk(dir, base = '') {
       url = url === '' ? '/' : '/' + url + '/';
       // /404.html -> /404 (no trailing slash)；/offline.html -> /offline.html
       if (base === '404.html' || base === 'offline.html') url = '/' + base;
-      const lastmod = stat.mtime.toISOString().slice(0, 10);
+      const rel = base.split(path.sep).filter(Boolean).join('/');
+      const gitDate = (rel ? GIT_DATES.get(`${rel}/index.astro`) : GIT_DATES.get('index.astro'))
+        || (rel ? GIT_DATES.get(`${rel}.astro`) : null);
+      const lastmod = gitDate || stat.mtime.toISOString().slice(0, 10);
       const depth = url.split('/').filter(Boolean).length;
       const priority = url === '/' ? '1.0'
         : depth === 1 ? '0.9'
@@ -61,6 +97,13 @@ for (const e of allEntries) {
   }
 }
 
+// 子 sitemap 的 lastmod 取桶内最新一条，而不是「此刻」
+function bucketLastmod(entries) {
+  let max = '';
+  for (const e of entries) if (e.lastmod > max) max = e.lastmod;
+  return max || new Date().toISOString().slice(0, 10);
+}
+
 function writeSitemap(filename, entries) {
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -80,7 +123,7 @@ for (const k of Object.keys(BUCKETS)) {
 const indexXml = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...Object.entries(BUCKETS).map(([k, b]) => `  <sitemap><loc>${SITE}/${b.file}</loc><lastmod>${new Date().toISOString().slice(0,10)}</lastmod></sitemap>`),
+  ...Object.entries(BUCKETS).map(([k, b]) => `  <sitemap><loc>${SITE}/${b.file}</loc><lastmod>${bucketLastmod(buckets[k])}</lastmod></sitemap>`),
   '</sitemapindex>',
   '',
 ].join('\n');
