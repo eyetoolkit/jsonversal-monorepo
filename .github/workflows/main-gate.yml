@@ -1,0 +1,92 @@
+name: main-gate
+
+# push main 的实质门禁。
+# 背景：AI 定时上新直推 main，而原 push-test.yml 是空壳（只 echo Hello），
+#       导致 11-27 死链类问题可无检查上线。本 workflow 补上实质校验。
+# 与 pr-check.yml 的关系：PR 阶段已有 build + toolcheck，此处覆盖直推 main 的场景。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: config + deadlink + build + toolcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enable corepack (pnpm)
+        run: corepack enable
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 门禁 1：死链检查。all-tools.js 里每个 href 必须有对应页面文件。
+      # 11-27 的「首页 4 处死链」即此类问题，拦在上线前。
+      - name: Deadlink check
+        run: node tools/check-deadlinks.cjs
+
+      # 门禁 2：本次改动若涉及新工具 slug，必须同时注册到 all-tools.js 与 tools-icons.js。
+      # 从 diff 中提取新增工具页的 slug 再校验，避免历史遗留问题阻塞当前构建。
+      - name: Config registration check
+        run: |
+          SLUGS=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null \
+            | grep -oE '/tools/[^/]+/index\.astro$' \
+            | sed -E 's#.*/tools/([^/]+)/index\.astro$#\1#' | sort -u | tr '\n' ' ')
+          if [ -n "$SLUGS" ]; then
+            echo "校验本次新增工具 slug: $SLUGS"
+            node tools/check-tool-config.cjs $SLUGS
+          else
+            echo "本次改动未新增工具页，跳过 config 注册校验"
+          fi
+
+      # 门禁 3：完整构建
+      - name: Build
+        run: pnpm turbo run build --filter=@versal/site-main
+
+      # 门禁 4：工具运行时功能测试（jsdom）
+      # 注意：.toolcheck.cjs 永远 exit 0，必须解析 SUMMARY 行判定，不能依赖退出码。
+      - name: Tool runtime check
+        run: |
+          node .toolcheck.cjs > /tmp/toolcheck.txt 2>&1
+          cat /tmp/toolcheck.txt
+          SUMMARY=$(grep -oE '===SUMMARY===.*' /tmp/toolcheck.txt || true)
+          echo "解析到：$SUMMARY"
+          if [ -z "$SUMMARY" ]; then
+            echo "::error::未找到 SUMMARY 行，toolcheck 可能异常退出"
+            exit 1
+          fi
+          # OTHER(parse/load) 必须为 0，否则说明有工具页解析或加载失败
+          OTHER=$(echo "$SUMMARY" | grep -oE 'OTHER\(parse/load\)=[0-9]+' | grep -oE '[0-9]+$')
+          if [ "${OTHER:-0}" != "0" ]; then
+            echo "::error::存在 $OTHER 个工具页 parse/load 失败"
+            exit 1
+          fi
+          echo "✓ toolcheck 通过"
