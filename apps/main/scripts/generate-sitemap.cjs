@@ -20,7 +20,7 @@ const APP_DIR = path.join(__dirname, '..');
 // 用 git 历史推导每个源页面的真实「最后修改日」。
 // 原实现用 dist 产物 mtime，而 dist 每次构建都是全新的 ——
 // 结果全站 URL 的 lastmod 永远等于今天，Google 会判定该字段不可信并整个忽略。
-// 这里改为查源 .astro 文件的最后提交日期，一次 git 调用建好映射。
+// 这里改为查源文件的最后提交日期（.astro 页 + public/compare 静态页），一次 git 调用建好映射。
 // Cloudflare Pages 默认 depth=1 浅克隆。浅克隆下 `git log --name-only` 只能看到 HEAD
 // 一个提交，而该提交的「差异」等于整棵树 —— 结果是全站每个 URL 都被判成同一天修改，
 // lastmod 依然失真。这里检测到浅克隆就补一次完整历史（仓库很小，代价可接受）。
@@ -42,7 +42,7 @@ function buildGitDateMap() {
   ensureFullHistory();
   try {
     const out = execSync(
-      'git log --format=__C__%ad --date=short --name-only -- src/pages',
+      'git log --format=__C__%ad --date=short --name-only -- src/pages public/compare',
       { cwd: APP_DIR, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
     );
     let cur = null;
@@ -53,8 +53,8 @@ function buildGitDateMap() {
       if (!f || !cur) continue;
       // git --name-only 输出的是仓库根相对路径（如 apps/main/src/pages/tools/x/index.astro），
       // 这里归一化成「相对 src/pages/ 的路径」，避免把目录层级写死。
-      const i = f.indexOf('src/pages/');
-      const key = i >= 0 ? f.slice(i + 10) : f;
+      const i = f.indexOf('apps/main/');
+      const key = i >= 0 ? f.slice(i + 'apps/main/'.length) : f;
       if (!map.has(key)) map.set(key, cur);
     }
   } catch (e) {
@@ -89,8 +89,12 @@ function walk(dir, base = '') {
       // /404.html -> /404 (no trailing slash)；/offline.html -> /offline.html
       if (base === '404.html' || base === 'offline.html') url = '/' + base;
       const rel = base.split(path.sep).filter(Boolean).join('/');
-      const gitDate = (rel ? GIT_DATES.get(`${rel}/index.astro`) : GIT_DATES.get('index.astro'))
-        || (rel ? GIT_DATES.get(`${rel}.astro`) : null);
+      // /compare/* 是手写在 public/compare/ 下的静态 HTML，没有对应 .astro，单独取源文件日期
+      const isCompare = rel === 'compare' || rel.startsWith('compare/');
+      const gitDate = isCompare
+        ? GIT_DATES.get(`public/${rel}/index.html`)
+        : ((rel ? GIT_DATES.get(`${rel}/index.astro`) : GIT_DATES.get('index.astro'))
+           || (rel ? GIT_DATES.get(`${rel}.astro`) : null));
       const lastmod = gitDate || stat.mtime.toISOString().slice(0, 10);
       const depth = url.split('/').filter(Boolean).length;
       const priority = url === '/' ? '1.0'

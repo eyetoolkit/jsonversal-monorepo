@@ -65,7 +65,26 @@ const pageKeywords = keywords?.join(', ') || seo.keywords;
 // 静态 favicon —— 按子站选对应的 SVG 文件（浏览器可缓存）
 const faviconHref = `/favicon-${site}.svg`;
 
-// ===== SEO 结构化数据：WebApplication + BreadcrumbList + FAQPage =====
+// ===== SEO 结构化数据：Organization + WebApplication + BreadcrumbList + FAQPage =====
+
+// 0. Organization —— 站点主体实体。全站只声明这一次，其它节点用 @id 引用（publisher），
+//    目的是让「工具页 / 面包屑 / FAQ」都归到同一个品牌实体，而不是一堆孤立节点。
+const ORG_ID = 'https://jsonversal.com/#organization';
+const organizationSchema = {
+  "@type": "Organization",
+  "@id": ORG_ID,
+  "name": "versal json",
+  "alternateName": "JSONversal",
+  "url": "https://jsonversal.com/",
+  "logo": {
+    "@type": "ImageObject",
+    "url": "https://jsonversal.com/favicon-main.svg"
+  },
+  // 仅收录可验证的正式主页；未验证的社交账号不放（指向不存在的档案是负面信号）
+  "sameAs": [
+    "https://github.com/eyetoolkit"
+  ]
+};
 
 // 1. WebApplication schema —— 每个页面都有
 const waSchema = {
@@ -84,7 +103,8 @@ const waSchema = {
     "priceCurrency": "USD"
   },
   "inLanguage": "en",
-  "isAccessibleForFree": true
+  "isAccessibleForFree": true,
+  "publisher": { "@id": ORG_ID }
 };
 
 // 2. BreadcrumbList —— 根据 current 路径自动推断（工具页专属）
@@ -160,14 +180,18 @@ const howtosSchema = howtos && howtos.length ? howtos.map(h => ({
 })) : [];
 
 // 5. 合并所有 schema 到 @graph
-const schemaEntries = [waSchema];
+const schemaEntries = [organizationSchema, waSchema];
 if (breadcrumbList) schemaEntries.push({ "@type": "BreadcrumbList", itemListElement: breadcrumbList });
 if (faqSchema) schemaEntries.push(faqSchema);
 if (howtosSchema.length) schemaEntries.push(...howtosSchema);
 
-const jsonLd = schemaEntries.length > 1
-  ? { "@context": "https://schema.org", "@graph": schemaEntries }
-  : waSchema;
+// @graph 内的节点不应再各自带 @context（JSON-LD 规范），统一剥掉该键
+const stripCtx = (node: any) => {
+  const copy = { ...node };
+  delete copy["@context"];
+  return copy;
+};
+const jsonLd = { "@context": "https://schema.org", "@graph": schemaEntries.map(stripCtx) };
 ---
 
 <!doctype html>
