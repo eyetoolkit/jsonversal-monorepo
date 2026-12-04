@@ -21,8 +21,25 @@ const APP_DIR = path.join(__dirname, '..');
 // 原实现用 dist 产物 mtime，而 dist 每次构建都是全新的 ——
 // 结果全站 URL 的 lastmod 永远等于今天，Google 会判定该字段不可信并整个忽略。
 // 这里改为查源 .astro 文件的最后提交日期，一次 git 调用建好映射。
+// Cloudflare Pages 默认 depth=1 浅克隆。浅克隆下 `git log --name-only` 只能看到 HEAD
+// 一个提交，而该提交的「差异」等于整棵树 —— 结果是全站每个 URL 都被判成同一天修改，
+// lastmod 依然失真。这里检测到浅克隆就补一次完整历史（仓库很小，代价可接受）。
+function ensureFullHistory() {
+  try {
+    const shallow = execSync('git rev-parse --is-shallow-repository',
+      { cwd: APP_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
+    if (shallow !== 'true') return;
+    execSync('git fetch --unshallow --quiet',
+      { cwd: APP_DIR, encoding: 'utf8', stdio: 'pipe', timeout: 120000 });
+  } catch (e) {
+    console.warn('  WARN 补全 git 历史失败，lastmod 将退化为构建时间: '
+      + String(e.message).split('\n')[0]);
+  }
+}
+
 function buildGitDateMap() {
   const map = new Map();
+  ensureFullHistory();
   try {
     const out = execSync(
       'git log --format=__C__%ad --date=short --name-only -- src/pages',
