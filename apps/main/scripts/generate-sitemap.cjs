@@ -64,6 +64,8 @@ function buildGitDateMap() {
 }
 
 const GIT_DATES = buildGitDateMap();
+let lastmodHits = 0;
+let lastmodMisses = 0;
 
 // 按栏自分组的桶
 const BUCKETS = {
@@ -91,10 +93,12 @@ function walk(dir, base = '') {
       const rel = base.split(path.sep).filter(Boolean).join('/');
       // /compare/* 是手写在 public/compare/ 下的静态 HTML，没有对应 .astro，单独取源文件日期
       const isCompare = rel === 'compare' || rel.startsWith('compare/');
+      // 键统一是「相对 apps/main/ 的路径」：页面在 src/pages/，compare 静态页在 public/
       const gitDate = isCompare
         ? GIT_DATES.get(`public/${rel}/index.html`)
-        : ((rel ? GIT_DATES.get(`${rel}/index.astro`) : GIT_DATES.get('index.astro'))
-           || (rel ? GIT_DATES.get(`${rel}.astro`) : null));
+        : ((rel ? GIT_DATES.get(`src/pages/${rel}/index.astro`) : GIT_DATES.get('src/pages/index.astro'))
+           || (rel ? GIT_DATES.get(`src/pages/${rel}.astro`) : null));
+      if (gitDate) lastmodHits++; else lastmodMisses++;
       const lastmod = gitDate || stat.mtime.toISOString().slice(0, 10);
       const depth = url.split('/').filter(Boolean).length;
       const priority = url === '/' ? '1.0'
@@ -108,6 +112,14 @@ function walk(dir, base = '') {
 }
 
 const allEntries = walk(DIST).sort((a, b) => a.url.localeCompare(b.url));
+
+// 自检：git 映射非空却一条都没命中，说明键格式与源文件路径不匹配
+// （曾因归一化前缀改动漏了 src/pages/ 而静默退化，这里显式拦一下）
+if (GIT_DATES.size > 0 && lastmodHits === 0) {
+  console.warn(`  WARN lastmod 全部回退为构建时间：git 映射有 ${GIT_DATES.size} 条却 0 命中，请检查键格式`);
+} else {
+  console.log(`lastmod 来源：git ${lastmodHits} 条 / 回退构建时间 ${lastmodMisses} 条`);
+}
 
 // 分桶
 const buckets = {};
