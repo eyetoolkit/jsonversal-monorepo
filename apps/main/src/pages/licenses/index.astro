@@ -5,7 +5,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
 <BaseLayout
   site="main"
   title="Licenses & Third-Party Notices"
-  description="Font, library and infrastructure attributions for jsonversal.com — including our self-hosted Geist fonts, the third-party code we ship, and our advertising partner."
+  description="Font, library and infrastructure attributions for jsonversal.com — including our self-hosted Geist fonts, the third-party code we ship, and our hosting and analytics providers."
   canonical="https://jsonversal.com/licenses/"
 >
   <h1>Licenses &amp; Third-Party Notices</h1>
@@ -80,7 +80,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
     </tbody>
   </table>
 
-  <h2>Infrastructure and advertising</h2>
+  <h2>Infrastructure and analytics</h2>
   <table class="lic-table">
     <thead>
       <tr><th>Service</th><th>Purpose</th><th>Data involved</th></tr>
@@ -92,38 +92,38 @@ import BaseLayout from '@versal/ui/BaseLayout';
         <td>Connection metadata (IP) processed to serve the request</td>
       </tr>
       <tr>
-        <td>Google AdSense</td>
-        <td>Advertising — funds the free tools</td>
+        <td>Cloudflare Web Analytics</td>
+        <td>Aggregate page-view and performance measurement</td>
         <td>
-          IP address, page URL, device and browser, and coarse location inferred
-          from IP, used by Google and its partners to serve and measure ads.
+          Connection metadata (IP) processed to serve the request, plus the referring page,
+          country, and browser / OS / device category. Cookieless, no cross-site tracking.
           Never your tool input.
         </td>
       </tr>
     </tbody>
   </table>
   <p class="text-muted">
-    Cloudflare acts as our hosting provider and Google AdSense as our advertising partner.
-    Ad serving is subject to Google's own privacy policies and to the opt-out links in the
-    <a href="/privacy/">Privacy Policy</a>. We do not receive your name, email address, or
-    the contents of anything you enter into a tool.
+    Cloudflare acts as both our hosting provider and our analytics provider. This site displays
+    no advertising and loads no advertising script. See the
+    <a href="/privacy/">Privacy Policy</a> for the full disclosure. We do not receive your name,
+    email address, or the contents of anything you enter into a tool.
   </p>
 
   <h2>What this site does and does not send</h2>
   <ul class="note-list">
     <li>No external font CDN — fonts are served from this domain.</li>
     <li>No third-party JavaScript CDN — libraries are bundled or self-hosted.</li>
-    <li>No analytics beacon of our own — the site runs no first-party analytics.</li>
+    <li>One analytics script — Cloudflare Web Analytics, as listed in the table above. It is the only third-party request at runtime.</li>
     <li>No social widgets and no embedded third-party media.</li>
-    <li>Advertising is served by Google AdSense; see the table above for exactly what that involves.</li>
+    <li>No advertising — no ad script is loaded and no ad network is contacted.</li>
   </ul>
   <p class="text-muted">
     This matters beyond performance: loading an asset from a third-party CDN discloses the
     visitor's IP address to that provider. Under the GDPR that is a personal-data transfer
     requiring a legal basis — which is why we keep our own assets self-hosted and limit
-    third-party contact to the advertising we disclose. The tools themselves run entirely
-    in your browser, so the data you paste never leaves your device and is never sent to us,
-    to Google, or to any ad partner.
+    third-party contact to the single analytics script we disclose. The tools themselves run
+    entirely in your browser, so the data you paste never leaves your device and is never sent
+    to us, to Cloudflare, or to anyone else.
   </p>
 
   <h2>Reporting an attribution problem</h2>
