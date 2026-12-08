@@ -14,6 +14,10 @@ export interface Props {
   description?: string;
   canonical?: string;
   current?: string;
+  /**
+   * @deprecated Google 自 2009 年起忽略 <meta name="keywords">，该 prop 已不再输出到 HTML。
+   * 保留声明仅为兼容仍在传参的页面，可安全删除。
+   */
   keywords?: string[];
   /**
    * FAQ 数组 —— 同时用于可见折叠区块和 FAQPage JSON-LD Rich Results
@@ -60,7 +64,6 @@ const SITE_KEY = {
 const versalSiteKey = SITE_KEY[site as keyof typeof SITE_KEY] || 'json';
 const pageDesc = description || seo.description;
 const pageUrl = canonical || seo.canonical;
-const pageKeywords = keywords?.join(', ') || seo.keywords;
 
 // 静态 favicon —— 按子站选对应的 SVG 文件（浏览器可缓存）
 const faviconHref = `/favicon-${site}.svg`;
@@ -201,7 +204,6 @@ const jsonLd = { "@context": "https://schema.org", "@graph": schemaEntries.map(s
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={pageDesc} />
-    <meta name="keywords" content={pageKeywords} />
     <meta name="author" content="JSONversal" />
     <link rel="canonical" href={pageUrl} />
 
@@ -242,9 +244,6 @@ const jsonLd = { "@context": "https://schema.org", "@graph": schemaEntries.map(s
     {/* 自托管字体预加载 —— 仅 preload 首屏必需的正文字体；
         Mono/Italic 由 @font-face + font-display: swap 按需加载，避免与 CSS/主文档竞争带宽 */}
     <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
-
-    {/* 预连接 og-image 域名（首屏 HTML 不阻塞但社交分享时重要） */}
-    <link rel="preconnect" href="https://jsonversal.com" crossorigin />
 
     {/* 主题初始化 —— 必须内联且在 <head>，避免首屏闪烁（FOUC）。
         优先级：用户手动选择（localStorage）> 系统 prefers-color-scheme。
