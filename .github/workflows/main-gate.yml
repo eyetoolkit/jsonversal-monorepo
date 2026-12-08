@@ -53,6 +53,14 @@ jobs:
       - name: Deadlink check
         run: node tools/check-deadlinks.cjs
 
+      # 门禁：全站工具目录一致性（全量，非增量）。
+      # check-tool-config.cjs 只校验本次 diff 的新增 slug，历史遗留缺口永久逃逸；
+      # 本门禁对 all-tools.js 每个条目校验：section 与 URL 前缀一致 / 页面存在 /
+      # 出现在所属栏目落地页（有内链 + ItemList 完整）/ 有图标注册 / hero 计数未硬编码。
+      # 放在 Build 之前，快速失败省掉构建时间。
+      - name: Catalog consistency check
+        run: node tools/check-catalog.cjs
+
       # 门禁 2：本次改动若涉及新工具 slug，必须同时注册到 all-tools.js 与 tools-icons.js。
       # 从 diff 中提取新增工具页的 slug 再校验，避免历史遗留问题阻塞当前构建。
       - name: Config registration check

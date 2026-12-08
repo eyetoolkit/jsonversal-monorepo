@@ -48,6 +48,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # 门禁：全站工具目录一致性（全量，非增量）。
+      # check-tool-config.cjs 只校验本次 diff 的新增 slug，历史遗留缺口永久逃逸；
+      # 本门禁对 all-tools.js 每个条目校验：section 与 URL 前缀一致 / 页面存在 /
+      # 出现在所属栏目落地页（有内链 + ItemList 完整）/ 有图标注册 / hero 计数未硬编码。
+      # 放在 Build 之前，快速失败省掉构建时间。
+      - name: Catalog consistency check
+        run: node tools/check-catalog.cjs
+
       - name: Build
         run: pnpm turbo run build --filter=@versal/site-main
 
