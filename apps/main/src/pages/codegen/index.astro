@@ -37,6 +37,8 @@ const collectionSchema = {
   description: pageMeta.description,
   url: pageMeta.url,
   isPartOf: { '@type': 'WebSite', name: 'JSONversal', url: 'https://jsonversal.com' },
+  author: { '@id': 'https://jsonversal.com/#person' },
+  publisher: { '@id': 'https://jsonversal.com/#organization' },
   itemListElement: tools.map((t, i) => ({
     '@type': 'ListItem',
     position: i + 1,

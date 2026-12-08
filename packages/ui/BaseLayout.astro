@@ -73,6 +73,20 @@ const faviconHref = `/favicon-${site}.svg`;
 // 0. Organization —— 站点主体实体。全站只声明这一次，其它节点用 @id 引用（publisher），
 //    目的是让「工具页 / 面包屑 / FAQ」都归到同一个品牌实体，而不是一堆孤立节点。
 const ORG_ID = 'https://jsonversal.com/#organization';
+
+// Person —— 作者实体（E-E-A-T 核心信号）。
+// 只放可验证事实：/about/ 页写明运营者姓名与所在地；eyetoolkit 是真实 GitHub 组织。
+// 不写 jobTitle / alumniOf —— 无可验证来源，指向不存在的档案比不写更糟。
+const PERSON_ID = 'https://jsonversal.com/#person';
+const personSchema = {
+  "@type": "Person",
+  "@id": PERSON_ID,
+  "name": "Jim",
+  "url": "https://jsonversal.com/about/",
+  "sameAs": [
+    "https://github.com/eyetoolkit"
+  ]
+};
 const organizationSchema = {
   "@type": "Organization",
   "@id": ORG_ID,
@@ -107,6 +121,7 @@ const waSchema = {
   },
   "inLanguage": "en",
   "isAccessibleForFree": true,
+  "author": { "@id": PERSON_ID },
   "publisher": { "@id": ORG_ID }
 };
 
@@ -183,7 +198,7 @@ const howtosSchema = howtos && howtos.length ? howtos.map(h => ({
 })) : [];
 
 // 5. 合并所有 schema 到 @graph
-const schemaEntries = [organizationSchema, waSchema];
+const schemaEntries = [organizationSchema, personSchema, waSchema];
 if (breadcrumbList) schemaEntries.push({ "@type": "BreadcrumbList", itemListElement: breadcrumbList });
 if (faqSchema) schemaEntries.push(faqSchema);
 if (howtosSchema.length) schemaEntries.push(...howtosSchema);
@@ -204,7 +219,7 @@ const jsonLd = { "@context": "https://schema.org", "@graph": schemaEntries.map(s
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
     <meta name="description" content={pageDesc} />
-    <meta name="author" content="JSONversal" />
+    <meta name="author" content="Jim" />
     <link rel="canonical" href={pageUrl} />
 
     {/* Open Graph */}
