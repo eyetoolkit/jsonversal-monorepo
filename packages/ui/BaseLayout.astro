@@ -13,6 +13,12 @@ export interface Props {
   title?: string;
   description?: string;
   canonical?: string;
+  /**
+   * 本页 OG 图的绝对 URL。省略时按 Astro.url.pathname 自动推导为
+   * https://jsonversal.com/og/<slug>.jpg（slug = 路径段以 - 连接，根路径为 home）。
+   * 图片由 scripts/gen-og.py 生成并提交入库；CI 门禁 check-og-images.mjs 校验其存在且唯一。
+   */
+  ogImage?: string;
   current?: string;
   /**
    * @deprecated Google 自 2009 年起忽略 <meta name="keywords">，该 prop 已不再输出到 HTML。
@@ -43,6 +49,7 @@ const {
   title,
   description,
   canonical,
+  ogImage,
   current,
   keywords,
   faqs,
@@ -64,6 +71,16 @@ const SITE_KEY = {
 const versalSiteKey = SITE_KEY[site as keyof typeof SITE_KEY] || 'json';
 const pageDesc = description || seo.description;
 const pageUrl = canonical || seo.canonical;
+
+// 每页独立 OG 图：/tools/json-formatter/ -> /og/tools-json-formatter.jpg
+// 推导规则必须与 scripts/gen-og.py 的清单生成脚本 og-manifest.mjs 保持一致。
+const ogSlug =
+  Astro.url.pathname
+    .replace(/^\/+|\/+$/g, '')
+    .split('/')
+    .filter(Boolean)
+    .join('-') || 'home';
+const ogImageUrl = ogImage || `https://jsonversal.com/og/${ogSlug}.jpg`;
 
 // 静态 favicon —— 按子站选对应的 SVG 文件（浏览器可缓存）
 const faviconHref = `/favicon-${site}.svg`;
@@ -236,11 +253,12 @@ const jsonLd = { "@context": "https://schema.org", "@graph": schemaEntries.map(s
     <meta name="twitter:creator" content="@jsonversal" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={pageDesc} />
-    {seo.og.image && <meta property="og:image" content={seo.og.image} />}
-    {seo.og.image && <meta name="twitter:image" content={seo.og.image} />}
-    {seo.og.image && <meta property="og:image:width" content="1200" />}
-    {seo.og.image && <meta property="og:image:height" content="630" />}
-    {seo.og.image && <meta name="twitter:image:alt" content={`${t.name} — free browser-based developer tools`} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:image:alt" content={`${pageTitle} — free browser-based developer tools`} />
 
     {/* Theme color —— 随主题切换（由下方内联脚本同步更新） */}
     <meta name="theme-color" content="#0b0d12" id="meta-theme-color" />

@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   gate:
-    name: config + deadlink + build + toolcheck
+    name: config + deadlink + build + toolcheck + og + perf
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -103,3 +103,15 @@ jobs:
             exit 1
           fi
           echo "✓ toolcheck 通过"
+
+      # 门禁 5：每页 OG 图必须存在、唯一、1200x630。
+      # 改造前 99/114 页共用一张 og-image.png、15 页完全没有 og:image，
+      # 社交分享时所有页面看起来一模一样（2026-12-08 实测）。
+      # 必须放在 Build 之后：OG 标签由 BaseLayout / 注入器在产物里生成。
+      - name: OG image check
+        run: node tools/check-og-images.mjs
+
+      # 门禁 6：性能预算。防止 HTML/JS/CSS/字体体积无声膨胀。
+      # 阈值基于 2026-12-08 实测基线 + 约 40% 余量；接近预算只告警不阻塞。
+      - name: Performance budget check
+        run: node tools/check-perf-budget.mjs

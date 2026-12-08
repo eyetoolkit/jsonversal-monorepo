@@ -84,6 +84,14 @@ jobs:
           fi
           echo "toolcheck passed"
 
+      # 门禁：每页 OG 图存在、唯一、1200x630（与 main-gate 同一脚本）
+      - name: OG image check
+        run: node tools/check-og-images.mjs
+
+      # 门禁：性能预算（与 main-gate 同一脚本）
+      - name: Performance budget check
+        run: node tools/check-perf-budget.mjs
+
       - name: Summary
         if: always()
         run: |
