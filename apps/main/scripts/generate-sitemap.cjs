@@ -7,6 +7,8 @@
 //   dist/sitemap-codegen.xml  （/codegen/ + /codegen/tools/）
 //   dist/sitemap-trust.xml    （/trust/ + /trust/* 信任与安全说明页）
 //   dist/sitemap-legal.xml    （/privacy/ + /terms/ + /licenses/ + /about/ + /contact/ + /404 + /offline.html）
+//   dist/sitemap-mcp.xml      （/mcp/ —— MCP server 说明页）
+//   dist/sitemap-mcp.xml      （/mcp/ —— MCP server 说明页）
 //
 // 在 astro build 之后运行：node scripts/generate-sitemap.cjs
 const fs = require('fs');
@@ -76,6 +78,8 @@ const BUCKETS = {
   compare: { file: 'sitemap-compare.xml', label: 'compare', match: (url) => url.startsWith('/compare/') },
   trust:   { file: 'sitemap-trust.xml',   label: 'trust',   match: (url) => url.startsWith('/trust/') },
   legal:   { file: 'sitemap-legal.xml',   label: 'legal',  match: (url) => ['/privacy/', '/terms/', '/licenses/', '/about/', '/contact/', '/editorial-policy/', '/404', '/offline.html'].includes(url) },
+  mcp:     { file: 'sitemap-mcp.xml',     label: 'mcp',    match: (url) => url.startsWith('/mcp/') },
+  mcp:     { file: 'sitemap-mcp.xml',     label: 'mcp',    match: (url) => url.startsWith('/mcp/') },
 };
 
 function walk(dir, base = '') {

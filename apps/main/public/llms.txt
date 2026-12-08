@@ -142,3 +142,7 @@ jsonversal's differentiating claim is that every tool runs 100% client-side: no 
 - [Privacy policy](https://jsonversal.com/privacy/): What the site does and does not collect.
 - [Terms of use](https://jsonversal.com/terms/): Usage terms for the toolkit.
 - [Licenses](https://jsonversal.com/licenses/): Open-source license information.
+
+## MCP server (for AI agents)
+
+- [jsonversal MCP Server](https://jsonversal.com/mcp/): 25 deterministic tools (JSON format/validate/minify/diff, JSON→Zod/TypeScript/Python/Pydantic, JSONPath, Base64, URL codec, number base, timestamp, CSV↔JSON, regex test, JWT decode, BCrypt verify, hash, UUID, random token, password) callable by AI agents over stdio (Model Context Protocol) or as a local JSON REST API. Runs locally on the user's machine — no network calls, no state, and no data is proxied through jsonversal.com. Not yet published on npm; install from source at https://github.com/eyetoolkit/jsonversal-monorepo/tree/main/packages/jsonversal-mcp-server. There is no hosted MCP endpoint.

@@ -13,6 +13,8 @@
     "./tools-icons": "./tools-icons.js",
     "./tools-icons.js": "./tools-icons.js",
     "./all-tools": "./all-tools.js",
-    "./all-tools.js": "./all-tools.js"
+    "./all-tools.js": "./all-tools.js",
+    "./mcp-tools": "./mcp-tools.js",
+    "./mcp-tools.js": "./mcp-tools.js"
   }
 }

@@ -14,6 +14,7 @@
 import BaseLayout from './BaseLayout.astro';
 import ToolNav from './ToolNav.astro';
 import ToolSuggestions from './ToolSuggestions.astro';
+import { PAGE_TO_MCP } from '@versal/config/mcp-tools';
 
 export interface Props {
   site: 'main' | 'devops' | 'codegen' | 'sec';
@@ -78,6 +79,10 @@ const sectionLabel =
   : seg[0] === 'devops' ? 'DevOps'
   : seg[0] === 'codegen' ? 'Code Generators'
   : 'Tools';
+
+// —— 本页对应的 MCP 工具（用于正文上下文链接）——
+// 只有真实对应的页面才渲染；无对应则不输出，避免制造不相关内链。
+const mcpTools = PAGE_TO_MCP[current] || [];
 
 // —— 全局通用 FAQ —— 在工具专属 FAQ 之前自动追加
 // 这些 4 条是"local-first / no-account"叙事，统一注入避免每个页面手写
@@ -187,6 +192,24 @@ const allFaqs = faqs ? [...faqs, ...universalFaqs] : universalFaqs;
     </div>
   )}
 
+  {/* MCP 上下文链接 —— 仅当本页有真实对应的 MCP 工具时渲染。
+      两边是同一能力的两种入口（浏览器手用 / Agent 编程调用），属真实相关内链。 */}
+  {mcpTools.length > 0 && (
+    <section class="mcp-callout">
+      <h2 class="h2-card">Need this from an AI agent?</h2>
+      <p>
+        The <a href="/mcp/">jsonversal MCP server</a> exposes this capability to agents over stdio,
+        as {mcpTools.map((t, i) => (
+          <Fragment>
+            {i > 0 && (i === mcpTools.length - 1 ? ' and ' : ', ')}
+            <code>{t}</code>
+          </Fragment>
+        ))}. It runs locally on your machine with no network calls, so the same privacy rule
+        applies: your input never leaves the device.
+      </p>
+    </section>
+  )}
+
   {/* 工具流转推荐 —— 当前工具完成后，下一步可能用到的相关工具 */}
   <ToolSuggestions current={current} />
 </BaseLayout>
@@ -202,5 +225,20 @@ const allFaqs = faqs ? [...faqs, ...universalFaqs] : universalFaqs;
   .p1-download-hint {
     font-size: 0.82rem;
     color: var(--text-muted);
+  }
+  .mcp-callout {
+    margin: 24px 0;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: var(--accent-soft, transparent);
+  }
+  .mcp-callout h2 {
+    margin-top: 0;
+    font-size: 1.05rem;
+  }
+  .mcp-callout p {
+    margin-bottom: 0;
   }
 </style>

@@ -1,0 +1,211 @@
+---
+import BaseLayout from '@versal/ui/BaseLayout';
+
+// 工具清单与参数直接取自 packages/jsonversal-mcp-server 的 /tools 响应（2026-12-08 实测），
+// 不是手抄 —— 改 server 工具时这里要同步，否则页面会撒谎。
+const TOOLS = [
+  { group: 'JSON', items: [
+    { name: 'json_format', desc: 'Format and beautify JSON with optional custom indentation', args: 'json, indent?' },
+    { name: 'json_validate', desc: 'Validate JSON syntax and optionally against a JSON Schema', args: 'json, schema?' },
+    { name: 'json_minify', desc: 'Compress JSON by removing all whitespace', args: 'json' },
+    { name: 'json_diff', desc: 'Compare two JSON values and return all differences', args: 'jsonA, jsonB, ignoreOrder?' },
+    { name: 'json_to_zod', desc: 'Generate Zod validation schema from sample JSON', args: 'json, name?' },
+    { name: 'json_to_typescript', desc: 'Generate TypeScript type definition from sample JSON', args: 'json, name?' },
+    { name: 'json_to_python', desc: 'Convert JSON into a valid Python dict literal', args: 'json, variable?' },
+    { name: 'json_to_pydantic', desc: 'Generate valid Pydantic v2 models from sample JSON (nested + arrays)', args: 'json, name?' },
+    { name: 'json_token_count', desc: 'Estimate LLM token count for a given text', args: 'text, model?' },
+    { name: 'jsonpath_query', desc: 'Query JSON with a JSONPath subset ($.a.b, [n], [*], ..recursive, [?(@.k > 1)])', args: 'json, path' },
+  ]},
+  { group: 'Encoding & conversion', items: [
+    { name: 'base64_encode', desc: 'Encode text to Base64 (UTF-8 safe)', args: 'text' },
+    { name: 'base64_decode', desc: 'Decode Base64 to text, optionally URL-safe', args: 'data, urlSafe?' },
+    { name: 'url_encode', desc: 'Percent-encode a string for use in URLs (encodeURIComponent)', args: 'text' },
+    { name: 'url_decode', desc: 'Decode a percent-encoded URL string', args: 'text' },
+    { name: 'number_base', desc: 'Convert an integer between bases 2..36 (BigInt, no precision loss)', args: 'value, fromBase?, toBase?' },
+    { name: 'timestamp_convert', desc: 'Convert between Unix seconds/ms and ISO-8601/UTC; pass "now" or omit value', args: 'value?, unit?' },
+    { name: 'csv_to_json', desc: 'Parse CSV (quotes, escapes, newlines) into JSON records or rows', args: 'csv, header?' },
+    { name: 'json_to_csv', desc: 'Convert a JSON array of objects into a CSV string with a header row', args: 'json' },
+  ]},
+  { group: 'Generation & security', items: [
+    { name: 'regex_test', desc: 'Test a regular expression pattern against one or more strings', args: 'pattern, flags?, testStrings?' },
+    { name: 'jwt_decode', desc: 'Decode JWT token, return header/payload, check expiry', args: 'token' },
+    { name: 'bcrypt_verify', desc: 'Verify a password matches a BCrypt hash', args: 'password, hash' },
+    { name: 'hash_generate', desc: 'Generate hash of text using various algorithms', args: 'text, algorithm' },
+    { name: 'uuid_generate', desc: 'Generate cryptographically random UUIDs (v4 or v7)', args: 'version?, count?' },
+    { name: 'random_token', desc: 'Generate a secure random token (hex / base64 / base64url)', args: 'bytes?, encoding?' },
+    { name: 'password_generate', desc: 'Generate strong random passwords (guarantees ≥1 char per selected set)', args: 'length?, uppercase?, lowercase?, digits?, symbols?, count?' },
+  ]},
+];
+
+const toolCount = TOOLS.reduce((n, g) => n + g.items.length, 0);
+
+const faqs = [
+  {
+    question: 'Is the MCP server published on npm?',
+    answer:
+      'Not yet. The package lives in the public repository at packages/jsonversal-mcp-server and is installed from source (git clone, npm install, npm run build). We do not show an npx command here because the package is not on the npm registry, and an install command that fails is worse than none. Once it is published this page will show the one-line form.',
+  },
+  {
+    question: 'Does the MCP server send my data anywhere?',
+    answer:
+      'No. It is a local process on your own machine. Every tool is a pure function with no network calls and no state between calls. The HTTP mode listens on localhost only by default — nothing is proxied through jsonversal.com, and jsonversal operates no server that would receive your payloads.',
+  },
+  {
+    question: 'How does this relate to the browser tools on jsonversal.com?',
+    answer:
+      'The browser tools and the MCP server are separate implementations of the same ideas. The website runs entirely in your browser tab with no install; the MCP server runs locally as a process your AI agent can call over stdio. Use the website for one-off manual work, and the MCP server when an agent needs the capability programmatically.',
+  },
+  {
+    question: 'Which AI clients can use this?',
+    answer:
+      'Any client that speaks the Model Context Protocol over stdio — Claude Desktop, and other MCP-capable editors and agents. The server also has an HTTP mode exposing the same tools as a JSON REST API, which is useful for scripts and non-MCP clients.',
+  },
+];
+
+const howtos = [
+  {
+    name: 'How to install the jsonversal MCP server from source',
+    description: 'Clone the repository, build the server, and register it with an MCP client. Takes about two minutes.',
+    steps: [
+      { name: 'Clone and build', text: 'Run git clone https://github.com/eyetoolkit/jsonversal-monorepo, then cd into packages/jsonversal-mcp-server and run npm install && npm run build.' },
+      { name: 'Register with your client', text: 'Add the built dist/index.js to your MCP client config with STDOUT_MODE=mcp, as shown in the configuration block on this page.' },
+      { name: 'Verify', text: 'Restart the client and ask it to list its tools. You should see the 25 jsonversal tools alongside whatever else the client provides.' },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  site="main"
+  title="MCP Server — 25 deterministic tools for AI agents"
+  description="Run jsonversal's 25 JSON, encoding, conversion and security tools as a local MCP server over stdio, or as a JSON REST API. Pure functions, no network calls, no state."
+  canonical="https://jsonversal.com/mcp/"
+  faqs={faqs}
+  howtos={howtos}
+>
+  <h1>jsonversal MCP Server</h1>
+  <p class="text-muted">Last updated: 2026-12-08</p>
+
+  <p class="lede">
+    {toolCount} deterministic tools your AI agent can call directly: format, validate, diff and convert JSON;
+    encode and decode Base64 and URLs; convert number bases and timestamps; test regexes; decode JWTs;
+    verify BCrypt; generate hashes, UUIDs, tokens and passwords. Pure functions, no network calls, no state
+    between calls.
+  </p>
+
+  <h2>Why this exists</h2>
+  <p>
+    An agent that needs to format a JSON payload or decode a JWT has two bad options: shell out to a tool it
+    cannot verify, or paste the payload into a website. The first is fragile; the second sends your data
+    somewhere. This server is the third option — a local process, on your machine, that your agent calls over
+    stdio. Nothing is proxied through jsonversal.com, and jsonversal operates no server that would receive
+    your payloads.
+  </p>
+  <p>
+    It is a separate implementation from the <a href="/tools/">browser tools</a> on this site. The website is
+    for one-off manual work with no install; the MCP server is for when an agent needs the capability
+    programmatically. Same ideas, two entry points.
+  </p>
+
+  <h2>Install</h2>
+  <p>
+    The package is <strong>not published on npm</strong>, so install from source. It needs Node.js 18 or newer.
+  </p>
+  <pre><code>git clone https://github.com/eyetoolkit/jsonversal-monorepo
+cd jsonversal-monorepo/packages/jsonversal-mcp-server
+npm install
+npm run build</code></pre>
+  <p>
+    That produces <code>dist/index.js</code>. Point your MCP client at it with <code>STDOUT_MODE=mcp</code>:
+  </p>
+  <pre><code>&#123;
+  "mcpServers": &#123;
+    "jsonversal": &#123;
+      "command": "node",
+      "args": ["/absolute/path/to/jsonversal-monorepo/packages/jsonversal-mcp-server/dist/index.js"],
+      "env": &#123; "STDOUT_MODE": "mcp" &#125;
+    &#125;
+  &#125;
+&#125;</code></pre>
+  <p class="text-muted">
+    Use an absolute path. Restart the client afterwards, then ask it to list its tools.
+  </p>
+
+  <h2>HTTP mode</h2>
+  <p>
+    The same tools are also available as a JSON REST API, for scripts and clients that do not speak MCP:
+  </p>
+  <pre><code>STDOUT_MODE=http PORT=3000 node dist/index.js</code></pre>
+  <p>Then:</p>
+  <pre><code>curl http://localhost:3000/health
+curl http://localhost:3000/tools
+curl -X POST http://localhost:3000/v1/json_format \
+  -H 'Content-Type: application/json' \
+  -d '&#123;"json":"&#123;\"a\":1&#125;"&#125;'</code></pre>
+  <p class="text-muted">
+    The server binds to localhost. It has no authentication, so do not expose it on a public interface —
+    anyone who can reach the port can call every tool.
+  </p>
+
+  <h2>Tools ({toolCount})</h2>
+  <p>
+    Arguments marked <code>?</code> are optional. Names are the exact strings to use in an MCP
+    <code>tools/call</code> request.
+  </p>
+
+  {TOOLS.map((g) => (
+    <section>
+      <h3>{g.group}</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Tool</th><th>What it does</th><th>Arguments</th></tr>
+          </thead>
+          <tbody>
+            {g.items.map((t) => (
+              <tr>
+                <td><code>{t.name}</code></td>
+                <td>{t.desc}</td>
+                <td><code>{t.args}</code></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li>
+      <strong>No network.</strong> Every tool is a pure function. Nothing is fetched, nothing is uploaded, and
+      there is no telemetry.
+    </li>
+    <li>
+      <strong>No state.</strong> Each call is independent. The server does not remember previous inputs, so it
+      cannot leak one call's payload into another.
+    </li>
+    <li>
+      <strong>No hosted endpoint.</strong> There is no public jsonversal MCP URL. You run it locally. If you
+      see one advertised anywhere, it is not ours.
+    </li>
+    <li>
+      <strong>Not a browser tool.</strong> These run in Node, not in a tab. For manual work with no install,
+      use the <a href="/tools/">browser tools</a> instead.
+    </li>
+  </ul>
+
+  <h2>Source</h2>
+  <p>
+    The server is part of the public monorepo:
+    <a href="https://github.com/eyetoolkit/jsonversal-monorepo/tree/main/packages/jsonversal-mcp-server" rel="noopener noreferrer" target="_blank">github.com/eyetoolkit/jsonversal-monorepo/packages/jsonversal-mcp-server</a>.
+    Read <code>src/index.ts</code> and <code>src/tools-extra.ts</code> to see exactly what each tool does before
+    you point an agent at it. Issues and pull requests go to the
+    <a href="https://github.com/eyetoolkit/jsonversal-monorepo/issues" rel="noopener noreferrer" target="_blank">issue tracker</a>.
+  </p>
+  <p>
+    See also the <a href="/llms.txt">llms.txt</a> machine-readable catalogue, the
+    <a href="/trust/">Trust Center</a> for how we handle data, and <a href="/about/">About</a> for who operates
+    this site.
+  </p>
+</BaseLayout>
