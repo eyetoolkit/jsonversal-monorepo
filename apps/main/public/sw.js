@@ -7,9 +7,10 @@
  *
  * 版本号变更时旧缓存自动失效
  */
+// 2026-12-08 (P1-2): 预缓存 /offline.html 并修 networkFirst 的 offline 回落查错缓存。
 // 2026-11-08 (B5): new /about/ + /contact/, legal contact wording, /__uv bypass.
 // HTML is network-first, but bumping evicts any older cached copies on activation.
-const VERSION = 'versal-v1.0.2-2026-11-10';
+const VERSION = 'versal-v1.0.3-2026-12-08';
 const STATIC_CACHE = `${VERSION}-static`;
 const HTML_CACHE = `${VERSION}-html`;
 
@@ -23,6 +24,9 @@ const STATIC_ASSETS = [
   '/favicon-devops.svg',
   '/favicon-codegen.svg',
   '/og-image.png',
+  // 离线兜底页必须预缓存：networkFirst 在取不到网络与缓存时会回落到它。
+  // 缺失时首次访问即离线的用户会拿到裸 503（2026-12-08 实测）。
+  '/offline.html',
 ];
 
 self.addEventListener('install', (event) => {
@@ -98,7 +102,9 @@ async function networkFirst(req, cacheName, offlinePath) {
   } catch (e) {
     const cached = await cache.match(req);
     if (cached) return cached;
-    const offline = await cache.match(offlinePath);
+    // offline.html 由 install 阶段预缓存进 STATIC_CACHE，而本函数打开的是
+    // HTML_CACHE；必须回落到全局 caches.match 才能命中。
+    const offline = (await cache.match(offlinePath)) || (await caches.match(offlinePath));
     if (offline) return offline;
     return new Response('Offline', { status: 503, statusText: 'Offline' });
   }
