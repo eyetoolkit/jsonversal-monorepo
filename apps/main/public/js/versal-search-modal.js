@@ -5,17 +5,50 @@
     const list = document.getElementById('search-results');
     const empty = document.getElementById('search-empty');
 
-    /** 工具数据来自构建时生成的 /js/versal-tools-data.js（单一源：all-tools.js） */
-    const TOOLS = (typeof window !== 'undefined' && Array.isArray(window.__VERSAL_TOOLS__))
-      ? window.__VERSAL_TOOLS__
-      : [];
-    // 动态填充搜索框提示，避免工具数增长后文案过时（P2 修复）
-    (function(){
-      var input = document.getElementById('search-input');
-      if (input && typeof TOOLS !== 'undefined') {
-        input.setAttribute('placeholder', 'Search ' + TOOLS.length + ' tools... (try: jwt, uuid, json, hash)');
-      }
-    })();
+    /**
+     * 工具数据来自构建时生成的 /js/versal-tools-data.js（单一源：all-tools.js）。
+     * P1-2c：改为按需加载 —— 数据只在 modal 首次打开时注入，省掉每页 16.7KB 预加载。
+     */
+    let TOOLS = Array.isArray(window.__VERSAL_TOOLS__) ? window.__VERSAL_TOOLS__ : [];
+    let dataState = Array.isArray(window.__VERSAL_TOOLS__) ? 'ready' : 'idle';
+    let dataPromise = null;
+
+    function setPlaceholder() {
+      if (!TOOLS.length) return;
+      input.setAttribute(
+        'placeholder',
+        'Search ' + TOOLS.length + ' tools... (try: jwt, uuid, json, hash)'
+      );
+    }
+
+    /** 首次调用时注入数据 script；重复调用复用同一个 promise */
+    function ensureData() {
+      if (dataState === 'ready' || dataState === 'failed') return Promise.resolve();
+      if (dataPromise) return dataPromise;
+      const url = modal.getAttribute('data-src');
+      if (!url) { dataState = 'failed'; return Promise.resolve(); }
+      dataState = 'loading';
+      dataPromise = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.onload = () => {
+          if (Array.isArray(window.__VERSAL_TOOLS__)) {
+            TOOLS = window.__VERSAL_TOOLS__;
+            dataState = 'ready';
+            setPlaceholder();
+          } else {
+            dataState = 'failed';
+          }
+          resolve();
+        };
+        // 加载失败不阻塞：搜索退化为空结果，modal 仍可开关
+        s.onerror = () => { dataState = 'failed'; resolve(); };
+        document.head.appendChild(s);
+      });
+      return dataPromise;
+    }
+    setPlaceholder();
 
     function search(q) {
       const query = (q || '').toLowerCase().trim();
@@ -89,7 +122,9 @@
       const q = params.get('q') || '';
       input.value = q;
       modal.showModal();
+      // 数据未就绪时先渲染一次（可能为空），就绪后按当前输入重渲染
       render(q);
+      ensureData().then(() => render(input.value));
       // 选中文本，方便直接覆盖搜索
       setTimeout(() => { input.focus(); input.select(); }, 30);
       document.documentElement.style.overflow = 'hidden';

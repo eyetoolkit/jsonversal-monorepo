@@ -12,7 +12,8 @@
 //   <SearchModal />
 ---
 
-<dialog id="search-modal" class="search-modal" aria-label="Search tools">
+<dialog id="search-modal" class="search-modal" aria-label="Search tools"
+        data-src="/js/versal-tools-data.js">
   <div class="search-card">
     <div class="search-row">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -177,6 +178,7 @@
   }
 </style>
 
-    <!-- 搜索数据单一源：构建时由 all-tools.js 生成；逻辑外置，跨页共享缓存 -->
-    <script is:inline src="/js/versal-tools-data.js" defer></script>
+    <!-- 搜索数据单一源：构建时由 all-tools.js 生成。 -->
+    <!-- P1-2c：改为按需加载 —— 仅在 modal 首次打开时才注入，省掉每页 16.7KB(gz 4.4KB) 预加载。 -->
+    <!-- data-src 是 HTML 属性，cache-bust.mjs 会给它追加 ?v= 哈希，保证长缓存下数据可更新。 -->
     <script is:inline src="/js/versal-search-modal.js" defer></script>

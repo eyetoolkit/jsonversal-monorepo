@@ -59,7 +59,8 @@ for (const f of htmlFiles) {
   let html = before;
   for (const [rel, v] of assets) {
     const esc = rel.replace(/[.*+?^${}()|[\]\\/]/g, (m) => '\\' + m);
-    const re = new RegExp('((?:href|src)=["\']' + esc + ')(\\?[^"\']*)?(["\'])', 'g');
+    // data-src：P1-2c 起的懒加载资源用它承载 URL，同样需要版本串
+    const re = new RegExp('((?:href|src|data-src)=["\']' + esc + ')(\\?[^"\']*)?(["\'])', 'g');
     html = html.replace(re, (_m, head, _query, quote) => `${head}?v=${v}${quote}`);
   }
   if (html !== before) {
