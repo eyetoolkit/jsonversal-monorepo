@@ -51,8 +51,30 @@ jobs:
       - name: Build
         run: pnpm turbo run build --filter=@versal/site-main
 
+      # .toolcheck.cjs 主路径恒 process.exit(0)，只有早退守卫会 exit 1。
+      # 直接跑它等于没有门禁 —— 必须解析 ===SUMMARY=== 判定 OTHER(parse/load)=0。
+      # 与 main-gate.yml 保持同一套判定逻辑。
       - name: Tool runtime check
-        run: node .toolcheck.cjs
+        run: |
+          node .toolcheck.cjs > /tmp/toolcheck.txt 2>&1 || true
+          cat /tmp/toolcheck.txt
+          SUMMARY=$(grep -oE "===SUMMARY===.*" /tmp/toolcheck.txt || true)
+          echo "parsed: $SUMMARY"
+          if [ -z "$SUMMARY" ]; then
+            echo "::error::未找到 SUMMARY 行，toolcheck 可能异常退出"
+            exit 1
+          fi
+          OTHER=$(printf '%s\n' "$SUMMARY" | grep -oE 'OTHER\(parse/load\)=[0-9]+' | cut -d= -f2)
+          echo "OTHER(parse/load)=${OTHER:-none}"
+          if [ -z "$OTHER" ]; then
+            echo "::error::SUMMARY 行缺少 OTHER(parse/load) 字段，toolcheck 输出格式异常"
+            exit 1
+          fi
+          if [ "$OTHER" != "0" ]; then
+            echo "::error::存在 $OTHER 个工具页 parse/load 失败"
+            exit 1
+          fi
+          echo "toolcheck passed"
 
       - name: Summary
         if: always()

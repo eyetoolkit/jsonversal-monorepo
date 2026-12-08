@@ -84,8 +84,13 @@ jobs:
             exit 1
           fi
           # OTHER(parse/load) 必须为 0，否则说明有工具页解析或加载失败
-          OTHER=$(echo "$SUMMARY" | grep -oE 'OTHER\(parse/load\)=[0-9]+' | grep -oE '[0-9]+$')
-          if [ "${OTHER:-0}" != "0" ]; then
+          OTHER=$(printf '%s\n' "$SUMMARY" | grep -oE 'OTHER\(parse/load\)=[0-9]+' | cut -d= -f2)
+          # 缺字段也必须拦：toolcheck 输出格式变了说明脚本本身坏了，静默放行等于回到假门禁
+          if [ -z "$OTHER" ]; then
+            echo "::error::SUMMARY 行缺少 OTHER(parse/load) 字段，toolcheck 输出格式异常"
+            exit 1
+          fi
+          if [ "$OTHER" != "0" ]; then
             echo "::error::存在 $OTHER 个工具页 parse/load 失败"
             exit 1
           fi
