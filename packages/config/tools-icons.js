@@ -20,6 +20,18 @@ const ICONS = {
   'codegen': '⚙️',
 
   // main /tools
+  'json-repair': '🩹',
+  'json-to-java': '☕',
+  'json-to-rust': '🦀',
+  'json-to-kotlin': '🎯',
+  'xml-to-json': '🔄',
+  'json-to-yaml': '📋',
+  'css-formatter': '🎨',
+  'javascript-beautifier': '✨',
+  'regex-explainer': '🔍',
+  'regex-patterns': '📚',
+  'html-prettifier': '🧱',
+  'favicon-generator': '🖼️',
   'llm-token-calculator': '🧮',
   'json-schema-generator': '📐',
   'json-schema-sample-generator': '🧪',

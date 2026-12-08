@@ -1,5 +1,8 @@
 ---
 import '@versal/ui/versal-brand.css';
+import { allTools } from '@versal/config/all-tools';
+
+const toolCount = allTools.filter(t => t.section === 'sec').length;
 
 const tools = [
   { title: 'AES Encryption / Decryption', description: 'Encrypt and decrypt text with AES-GCM or AES-CBC using your own key.', href: '/sec/tools/aes/' },
@@ -16,6 +19,7 @@ const tools = [
   { title: 'RSA Key Pair Generator', description: 'RSA key pairs (2048/3072/4096-bit) with Web Crypto, view PEM output, encrypt/decrypt.', href: '/sec/tools/rsa-keygen/' },
   { title: 'Secret & API Key Scanner', description: 'Detect leaked credentials — AWS, GitHub, GitLab, Stripe, Slack, OpenAI, JWTs, private keys.', href: '/sec/tools/secret-scanner/' },
   { title: 'X.509 Certificate Decoder', description: 'Decode PEM X.509 certificates — subject, issuer, validity, public key, SANs and extensions.', href: '/sec/tools/x509-decoder/' },
+  { title: 'Hash Identifier', description: 'Identify which hash algorithm (MD5, SHA-1, SHA-256, SHA-512) a digest comes from.', href: '/sec/tools/hash-identifier/' },
 ];
 
 const pageMeta = {
@@ -121,7 +125,7 @@ const collectionSchema = {
 </div>
 
 <section class="v-hero v-wrap">
-  <span class="v-hero__kicker">14 tools · hash, encrypt, sign, decode — Web Crypto API</span>
+  <span class="v-hero__kicker">{toolCount} tools · hash, encrypt, sign, decode — Web Crypto API</span>
   <h1>Cryptography that runs in your browser. We see nothing.</h1>
   <p class="v-hero__sub">Hash, encrypt, sign, decode — all via the browser's Web Crypto API. Your keys, secrets, passwords and JWTs are processed in this tab, not on a server somewhere.</p>
 

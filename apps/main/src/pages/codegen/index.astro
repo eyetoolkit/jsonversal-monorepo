@@ -1,5 +1,8 @@
 ---
 import '@versal/ui/versal-brand.css';
+import { allTools } from '@versal/config/all-tools';
+
+const toolCount = allTools.filter(t => t.section === 'codegen').length;
 
 const tools = [
   { title: '.env Template Generator', description: 'Generate a .env template from a JSON object or "key: value" text — keys become UPPER_SNAKE_CASE.', href: '/codegen/tools/env-generator/' },
@@ -18,6 +21,8 @@ const tools = [
   { title: 'LLM Structured Output Validator', description: 'Validate JSON Schemas for LLM structured output. Presets for OpenAI, Anthropic, Gemini.', href: '/codegen/tools/llm-structured-output-validator/' },
   { title: 'SQL Formatter', description: 'Format messy SQL into clean, indented statements or minify to a single line.', href: '/codegen/tools/sql-formatter/' },
   { title: 'SQL Validator', description: 'Validate SQL syntax for MySQL, PostgreSQL, SQLite, and SQL Server instantly.', href: '/codegen/tools/sql-validator/' },
+  { title: 'HTML Prettifier & Minifier', description: 'Format and minify HTML in your browser.', href: '/codegen/tools/html-prettifier/' },
+  { title: 'Favicon Generator', description: 'Upload SVG or image to generate ICO and multi-size PNG favicons.', href: '/codegen/tools/favicon-generator/' },
 ];
 
 const pageMeta = {
@@ -116,7 +121,7 @@ const collectionSchema = {
 <main>
 
 <section class="v-hero v-wrap">
-  <span class="v-hero__kicker">16 generators · .gitignore, docker-compose, SQL, JSON Schema → TS</span>
+  <span class="v-hero__kicker">{toolCount} generators · .gitignore, docker-compose, SQL, JSON Schema → TS</span>
   <h1>Type a config, copy the file.</h1>
   <p class="v-hero__sub">No signup, no upload. Every generator runs 100% locally — your templates, your schemas, your curl commands never leave your device.</p>
 
