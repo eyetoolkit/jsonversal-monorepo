@@ -9,6 +9,7 @@
  *
  * 维护：新增 MCP 工具或工具页时同步此处；路径必须与 all-tools.js 的 href 一致。
  * 2026-12-08 实测：25 个 MCP 工具中 23 个有对应页面，覆盖 21 个页面。
+ * 2026-12-20：扩到 50 个 MCP 工具，48 个有对应页面，覆盖 46 个页面（新增 25 个全部映射到站内页面）。
  */
 export const MCP_TO_PAGE = {
   "json_format": "/tools/json-formatter/",
@@ -35,7 +36,32 @@ export const MCP_TO_PAGE = {
   "hash_generate": "/sec/tools/hash-generator/",
   "uuid_generate": "/tools/uuid-v7/",
   "random_token": "/sec/tools/random-token/",
-  "password_generate": "/sec/tools/password-generator/"
+  "password_generate": "/sec/tools/password-generator/",
+  "json_repair": "/tools/json-repair/",
+  "json_sort_keys": "/tools/json-sorter/",
+  "json_stats": "/tools/json-statistics/",
+  "json_escape": "/tools/json-escape/",
+  "jsonl_format": "/tools/jsonl-formatter/",
+  "json_schema_generate": "/tools/json-schema-generator/",
+  "json_to_go": "/tools/json-to-go/",
+  "json_to_java": "/tools/json-to-java/",
+  "json_to_csharp": "/tools/json-to-csharp/",
+  "json_to_rust": "/tools/json-to-rust/",
+  "json_to_kotlin": "/tools/json-to-kotlin/",
+  "json_to_yaml": "/tools/json-to-yaml/",
+  "xml_to_json": "/tools/xml-to-json/",
+  "json_to_xml": "/codegen/tools/json-xml/",
+  "xml_format": "/tools/xml-formatter/",
+  "text_diff": "/tools/text-diff/",
+  "case_convert": "/tools/case-converter/",
+  "html_escape": "/codegen/tools/html-escaper/",
+  "sql_format": "/codegen/tools/sql-formatter/",
+  "cron_parse": "/devops/tools/cron-parser/",
+  "cidr_calc": "/devops/tools/cidr-calculator/",
+  "basic_auth": "/devops/tools/basic-auth-generator/",
+  "hmac_generate": "/sec/tools/hmac/",
+  "hash_identify": "/sec/tools/hash-identifier/",
+  "jwt_sign": "/sec/tools/jwt-generator/"
 };
 
 /** 页面 href -> 该页对应的 MCP 工具名数组 */
@@ -110,5 +136,80 @@ export const PAGE_TO_MCP = {
   ],
   "/sec/tools/password-generator/": [
     "password_generate"
+  ],
+  "/tools/json-repair/": [
+    "json_repair"
+  ],
+  "/tools/json-sorter/": [
+    "json_sort_keys"
+  ],
+  "/tools/json-statistics/": [
+    "json_stats"
+  ],
+  "/tools/json-escape/": [
+    "json_escape"
+  ],
+  "/tools/jsonl-formatter/": [
+    "jsonl_format"
+  ],
+  "/tools/json-schema-generator/": [
+    "json_schema_generate"
+  ],
+  "/tools/json-to-go/": [
+    "json_to_go"
+  ],
+  "/tools/json-to-java/": [
+    "json_to_java"
+  ],
+  "/tools/json-to-csharp/": [
+    "json_to_csharp"
+  ],
+  "/tools/json-to-rust/": [
+    "json_to_rust"
+  ],
+  "/tools/json-to-kotlin/": [
+    "json_to_kotlin"
+  ],
+  "/tools/json-to-yaml/": [
+    "json_to_yaml"
+  ],
+  "/tools/xml-to-json/": [
+    "xml_to_json"
+  ],
+  "/codegen/tools/json-xml/": [
+    "json_to_xml"
+  ],
+  "/tools/xml-formatter/": [
+    "xml_format"
+  ],
+  "/tools/text-diff/": [
+    "text_diff"
+  ],
+  "/tools/case-converter/": [
+    "case_convert"
+  ],
+  "/codegen/tools/html-escaper/": [
+    "html_escape"
+  ],
+  "/codegen/tools/sql-formatter/": [
+    "sql_format"
+  ],
+  "/devops/tools/cron-parser/": [
+    "cron_parse"
+  ],
+  "/devops/tools/cidr-calculator/": [
+    "cidr_calc"
+  ],
+  "/devops/tools/basic-auth-generator/": [
+    "basic_auth"
+  ],
+  "/sec/tools/hmac/": [
+    "hmac_generate"
+  ],
+  "/sec/tools/hash-identifier/": [
+    "hash_identify"
+  ],
+  "/sec/tools/jwt-generator/": [
+    "jwt_sign"
   ]
 };

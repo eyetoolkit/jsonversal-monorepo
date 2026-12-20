@@ -5,6 +5,8 @@
 import { createHash } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { extraHandlers, extraTools } from './tools-extra.js';
+import { dataHandlers, dataTools } from './tools-data.js';
+import { devHandlers, devTools } from './tools-dev.js';
 
 // ─── JSON Utilities ─────────────────────────────────────────
 
@@ -173,7 +175,7 @@ export const handlers = {
   },
 };
 
-Object.assign(handlers, extraHandlers);
+Object.assign(handlers, extraHandlers, dataHandlers, devHandlers);
 
 // ─── Schema Validation ──────────────────────────────────────
 
@@ -352,7 +354,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { text: { type: 'string' }, algorithm: { type: 'string' } }, required: ['text', 'algorithm'] } },
 ];
 
-TOOLS.push(...(extraTools as any[]));
+TOOLS.push(...(extraTools as any[]), ...(dataTools as any[]), ...(devTools as any[]));
 
 // ─── MCP Transport (stdio) ─────────────────────────────────
 

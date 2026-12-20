@@ -15,6 +15,27 @@ const TOOLS = [
     { name: 'json_to_pydantic', desc: 'Generate valid Pydantic v2 models from sample JSON (nested + arrays)', args: 'json, name?' },
     { name: 'json_token_count', desc: 'Estimate LLM token count for a given text', args: 'text, model?' },
     { name: 'jsonpath_query', desc: 'Query JSON with a JSONPath subset ($.a.b, [n], [*], ..recursive, [?(@.k > 1)])', args: 'json, path' },
+    { name: 'json_repair', desc: 'Repair broken JSON (comments, single quotes, unquoted keys, trailing commas, Python literals, unbalanced brackets)', args: 'json, indent?' },
+    { name: 'json_sort_keys', desc: 'Recursively sort JSON object keys alphabetically at every nesting level', args: 'json, order?, indent?' },
+    { name: 'json_stats', desc: 'Analyze JSON structure: node counts, depth, max array/object sizes, unique keys, byte sizes', args: 'json' },
+    { name: 'json_escape', desc: 'Escape or unescape a string for embedding inside a JSON string literal', args: 'text, mode?' },
+    { name: 'jsonl_format', desc: 'Validate and normalize newline-delimited JSON (JSONL), with per-line error reports', args: 'jsonl, dropInvalid?' },
+    { name: 'json_schema_generate', desc: 'Infer a JSON Schema (draft-07) from a sample JSON value', args: 'json, title?, indent?' },
+  ]},
+  { group: 'Code generation & formats', items: [
+    { name: 'json_to_go', desc: 'Convert sample JSON into Go struct definitions with json tags', args: 'json, name?' },
+    { name: 'json_to_java', desc: 'Convert sample JSON into Java classes with static nested classes', args: 'json, name?' },
+    { name: 'json_to_csharp', desc: 'Convert sample JSON into C# classes with [JsonPropertyName] attributes', args: 'json, name?' },
+    { name: 'json_to_rust', desc: 'Convert sample JSON into Rust structs with serde derives and rename attributes', args: 'json, name?' },
+    { name: 'json_to_kotlin', desc: 'Convert sample JSON into Kotlin data classes with Gson @SerializedName annotations', args: 'json, name?' },
+    { name: 'json_to_yaml', desc: 'Convert JSON to YAML (block style, quoting only when required)', args: 'json, indent?' },
+    { name: 'xml_to_json', desc: 'Convert well-formed XML to JSON: attributes as @attr, text as #text, repeated tags as arrays', args: 'xml, attrPrefix?, textKey?, unwrapRoot?' },
+    { name: 'json_to_xml', desc: 'Convert JSON to XML using the @attr / #text / repeated-tag conventions', args: 'json, rootName?, indent?, declaration?, attrPrefix?, textKey?' },
+    { name: 'xml_format', desc: 'Pretty-print XML with consistent indentation and tag-nesting validation', args: 'xml, indent?' },
+    { name: 'sql_format', desc: 'Format SQL: uppercase keywords, one top-level clause per line, strings and comments preserved', args: 'sql, uppercase?, indent?' },
+    { name: 'html_escape', desc: 'Escape or unescape HTML special characters including numeric entities', args: 'text, mode?' },
+    { name: 'text_diff', desc: 'Line-based diff of two texts (LCS): counts plus a unified-diff string', args: 'a, b' },
+    { name: 'case_convert', desc: 'Convert identifiers between camel, pascal, snake, kebab, constant, dot, title, sentence, lower, upper', args: 'text, mode?' },
   ]},
   { group: 'Encoding & conversion', items: [
     { name: 'base64_encode', desc: 'Encode text to Base64 (UTF-8 safe)', args: 'text' },
@@ -25,6 +46,14 @@ const TOOLS = [
     { name: 'timestamp_convert', desc: 'Convert between Unix seconds/ms and ISO-8601/UTC; pass "now" or omit value', args: 'value?, unit?' },
     { name: 'csv_to_json', desc: 'Parse CSV (quotes, escapes, newlines) into JSON records or rows', args: 'csv, header?' },
     { name: 'json_to_csv', desc: 'Convert a JSON array of objects into a CSV string with a header row', args: 'json' },
+  ]},
+  { group: 'DevOps & security', items: [
+    { name: 'cron_parse', desc: 'Validate a 5-field cron expression and compute the next run times (UTC), with a plain-English description', args: 'expression, count?, from?' },
+    { name: 'cidr_calc', desc: 'IPv4 CIDR calculator: network/broadcast/netmask, host range, usable host count, containment checks', args: 'cidr or ip + prefix, check?' },
+    { name: 'basic_auth', desc: 'Build an HTTP Basic Authorization header (RFC 7617) from username and password', args: 'username, password?' },
+    { name: 'hmac_generate', desc: 'Compute an HMAC (sha256/sha1/sha384/sha512/md5) over a message, output hex and base64', args: 'text, secret, algorithm?' },
+    { name: 'hash_identify', desc: 'Identify likely hash algorithms from a hash string (length, charset, crypt prefixes)', args: 'hash' },
+    { name: 'jwt_sign', desc: 'Sign a JWT with HMAC (HS256/HS384/HS512); optional expiresIn adds iat/exp', args: 'payload, secret, algorithm?, expiresIn?, header?' },
   ]},
   { group: 'Generation & security', items: [
     { name: 'regex_test', desc: 'Test a regular expression pattern against one or more strings', args: 'pattern, flags?, testStrings?' },
@@ -69,7 +98,7 @@ const howtos = [
     steps: [
       { name: 'Clone and build', text: 'Run git clone https://github.com/eyetoolkit/jsonversal-monorepo, then cd into packages/jsonversal-mcp-server and run npm install && npm run build.' },
       { name: 'Register with your client', text: 'Add the built dist/index.js to your MCP client config with STDOUT_MODE=mcp, as shown in the configuration block on this page.' },
-      { name: 'Verify', text: 'Restart the client and ask it to list its tools. You should see the 25 jsonversal tools alongside whatever else the client provides.' },
+      { name: 'Verify', text: 'Restart the client and ask it to list its tools. You should see the 50 jsonversal tools alongside whatever else the client provides.' },
     ],
   },
 ];
@@ -77,20 +106,21 @@ const howtos = [
 
 <BaseLayout
   site="main"
-  title="MCP Server — 25 deterministic tools for AI agents"
-  description="Run jsonversal's 25 JSON, encoding, conversion and security tools as a local MCP server over stdio, or as a JSON REST API. Pure functions, no network calls, no state."
+  title="MCP Server — 50 deterministic tools for AI agents"
+  description="Run jsonversal's 50 JSON, code-generation, encoding and security tools as a local MCP server over stdio, or as a JSON REST API. Pure functions, no network calls, no state."
   canonical="https://jsonversal.com/mcp/"
   faqs={faqs}
   howtos={howtos}
 >
   <h1>jsonversal MCP Server</h1>
-  <p class="text-muted">Last updated: 2026-12-08</p>
+  <p class="text-muted">Last updated: 2026-12-20</p>
 
   <p class="lede">
-    {toolCount} deterministic tools your AI agent can call directly: format, validate, diff and convert JSON;
-    encode and decode Base64 and URLs; convert number bases and timestamps; test regexes; decode JWTs;
-    verify BCrypt; generate hashes, UUIDs, tokens and passwords. Pure functions, no network calls, no state
-    between calls.
+    {toolCount} deterministic tools your AI agent can call directly: format, repair, validate, diff and convert
+    JSON; generate Go, Java, C#, Rust, Kotlin and YAML from a sample payload; convert XML to JSON and back;
+    format SQL, diff text and change identifier case; encode and decode Base64 and URLs; convert number bases
+    and timestamps; parse cron expressions and CIDR blocks; test regexes; decode and sign JWTs; verify BCrypt;
+    generate hashes, HMACs, UUIDs, tokens and passwords. Pure functions, no network calls, no state between calls.
   </p>
 
   <h2>Why this exists</h2>
@@ -107,7 +137,7 @@ const howtos = [
     programmatically. Same ideas, two entry points.
   </p>
 
-  <h2>Install</h2>
+  <h2 id="install">Install</h2>
   <p>
     The package is <strong>not published on npm</strong>, so install from source. It needs Node.js 18 or newer.
   </p>
@@ -199,7 +229,7 @@ curl -X POST http://localhost:3000/v1/json_format \
   <p>
     The server is part of the public monorepo:
     <a href="https://github.com/eyetoolkit/jsonversal-monorepo/tree/main/packages/jsonversal-mcp-server" rel="noopener noreferrer" target="_blank">github.com/eyetoolkit/jsonversal-monorepo/packages/jsonversal-mcp-server</a>.
-    Read <code>src/index.ts</code> and <code>src/tools-extra.ts</code> to see exactly what each tool does before
+    Read <code>src/index.ts</code>, <code>src/tools-extra.ts</code>, <code>src/tools-data.ts</code> and <code>src/tools-dev.ts</code> to see exactly what each tool does before
     you point an agent at it. Issues and pull requests go to the
     <a href="https://github.com/eyetoolkit/jsonversal-monorepo/issues" rel="noopener noreferrer" target="_blank">issue tracker</a>.
   </p>

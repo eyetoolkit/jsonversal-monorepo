@@ -1,10 +1,10 @@
 # @jsonversal/mcp-server
 
-JSON / 编码 / 转换 / 生成 全家桶 — 25 个确定性工具，专为 AI Agent 设计。MCP Server（stdio）+ REST API（HTTP）双模版。
+JSON / 编码 / 转换 / 生成 / 运维 全家桶 — 50 个确定性工具，专为 AI Agent 设计。MCP Server（stdio）+ REST API（HTTP）双模版。
 
 > 所有工具均为纯函数、服务端运行、零外部依赖、无网络请求、无状态。Agent 可安全调用。
 
-## 工具清单（25）
+## 工具清单（50）
 
 ### JSON 核心
 | 工具 | MCP name | 说明 |
@@ -19,6 +19,29 @@ JSON / 编码 / 转换 / 生成 全家桶 — 25 个确定性工具，专为 AI 
 | JSON → Pydantic | `json_to_pydantic` | 生成 Pydantic v2 模型（支持嵌套/数组） |
 | Token 估算 | `json_token_count` | LLM token 粗估（标注为估算值） |
 | JSONPath 查询 | `jsonpath_query` | 子集：$.a.b / [n] / [*] / ..递归 / [?(@.k>1)] 过滤 |
+| JSON 修复 | `json_repair` | 注释 / 单引号 / 裸键 / 尾逗号 / Python 字面量 / 未闭合括号 |
+| JSON 键排序 | `json_sort_keys` | 递归排序（asc / desc） |
+| JSON 统计 | `json_stats` | 节点数、深度、最大数组/对象、唯一键、字节数 |
+| JSON 转义 | `json_escape` | 字符串字面量转义 / 反转义 |
+| JSONL 校验 | `jsonl_format` | 逐行报错，可选丢弃非法行 |
+| JSON Schema 推断 | `json_schema_generate` | draft-07，数组内对象形状合并 |
+
+### 代码生成 / 格式转换
+| 工具 | MCP name | 说明 |
+|------|----------|------|
+| JSON → Go | `json_to_go` | struct + json tag，嵌套/切片/Root 最后 |
+| JSON → Java | `json_to_java` | public 字段 + 静态内部类 |
+| JSON → C# | `json_to_csharp` | `[JsonPropertyName]`，System.Text.Json |
+| JSON → Rust | `json_to_rust` | serde derive + rename，snake_case |
+| JSON → Kotlin | `json_to_kotlin` | data class + Gson @SerializedName |
+| JSON → YAML | `json_to_yaml` | block 风格，按需加引号 |
+| XML → JSON | `xml_to_json` | @属性 / #text / 重复标签变数组 |
+| JSON → XML | `json_to_xml` | 与 xml_to_json 互逆 |
+| XML 格式化 | `xml_format` | 缩进 + 标签闭合校验 |
+| SQL 格式化 | `sql_format` | 关键字大写、子句换行、SELECT 列分行 |
+| HTML 转义 | `html_escape` | 命名/数字实体 |
+| 文本差异 | `text_diff` | 行级 LCS + unified diff |
+| 大小写转换 | `case_convert` | camel/pascal/snake/kebab/constant/dot/title… |
 
 ### 编码 / 转换
 | 工具 | MCP name | 说明 |
@@ -31,6 +54,16 @@ JSON / 编码 / 转换 / 生成 全家桶 — 25 个确定性工具，专为 AI 
 | 时间戳转换 | `timestamp_convert` | Unix 秒/毫秒 ↔ ISO/UTC |
 | CSV → JSON | `csv_to_json` | 支持引号/转义/换行 |
 | JSON → CSV | `json_to_csv` | 数组对象 → 表头 CSV |
+
+### 运维 / 安全
+| 工具 | MCP name | 说明 |
+|------|----------|------|
+| Cron 解析 | `cron_parse` | 5 字段校验 + 下次执行时间（UTC）+ 英文描述 |
+| CIDR 计算 | `cidr_calc` | IPv4 网络/广播/掩码/可用主机/包含判断 |
+| Basic Auth | `basic_auth` | RFC 7617 Authorization 头 |
+| HMAC | `hmac_generate` | sha256/sha1/sha384/sha512/md5，hex + base64 |
+| 哈希识别 | `hash_identify` | 长度/字符集/crypt 前缀识别算法 |
+| JWT 签发 | `jwt_sign` | HS256/HS384/HS512，可选 expiresIn |
 
 ### 生成 / 安全
 | 工具 | MCP name | 说明 |
@@ -141,6 +174,6 @@ curl -X POST http://localhost:3000/jwt_decode \
 pnpm install
 pnpm run dev     # tsx watch
 pnpm run build   # tsc
-pnpm run test    # handler tests
+pnpm run test    # handler tests (test.mjs + test-extra.mjs + test-batch2.mjs)
 STDOUT_MODE=http pnpm start
 ```
