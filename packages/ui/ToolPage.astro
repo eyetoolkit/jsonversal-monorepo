@@ -15,6 +15,7 @@ import BaseLayout from './BaseLayout.astro';
 import ToolNav from './ToolNav.astro';
 import ToolSuggestions from './ToolSuggestions.astro';
 import { PAGE_TO_MCP } from '@versal/config/mcp-tools';
+import { DEEP_CONTENT } from '@versal/config/deep-content';
 
 export interface Props {
   site: 'main' | 'devops' | 'codegen' | 'sec';
@@ -69,6 +70,12 @@ const aboutSections: AboutSection[] = (about ?? []).map((s) =>
     ? { heading: (s[0] ?? '').toString(), body: (s[1] ?? []).map((p) => String(p)) }
     : { heading: s.heading, body: (s.body ?? []).map((p) => String(p)) }
 ).filter((s) => s.heading && s.body.length > 0);
+
+// —— 深度正文（P1）：按当前路由从 @versal/config/deep-content 取附加小节，
+//    追加在 about 之后，走同一个 TOC 与锚点体系。没有条目就完全不改变输出。
+type DeepSection = { heading: string; html: string };
+const deepSections: DeepSection[] = (DEEP_CONTENT as Record<string, DeepSection[]>)[current] ?? [];
+const totalSections = aboutSections.length + deepSections.length;
 
 // —— 推断栏目名（用于面包屑和 ToolNav 激活判断）——
 const seg = current.split('/').filter(Boolean);
@@ -170,13 +177,16 @@ const allFaqs = faqs ? [...faqs, ...universalFaqs] : universalFaqs;
   {/* 说明正文 —— 只有传入 about 时才渲染。
       TOC 只在有 2 个以上小节时出现：竞品与我们此前都没有目录，
       对 1000+ 词的页面它既提升可读性，也给 AI 提供可引用的章节锚点。 */}
-  {aboutSections.length > 0 && (
+  {totalSections > 0 && (
     <div class="about-block">
-      {aboutSections.length >= 2 && (
+      {totalSections >= 2 && (
         <nav class="toc" aria-label="On this page">
           <p class="toc__label">On this page</p>
           <ul>
             {aboutSections.map((s) => (
+              <li><a href={`#${slugify(s.heading)}`}>{s.heading}</a></li>
+            ))}
+            {deepSections.map((s) => (
               <li><a href={`#${slugify(s.heading)}`}>{s.heading}</a></li>
             ))}
             <li><a href="#faq-title">Frequently asked questions</a></li>
@@ -187,6 +197,12 @@ const allFaqs = faqs ? [...faqs, ...universalFaqs] : universalFaqs;
         <section class="about-section">
           <h2 class="h2-card" id={slugify(s.heading)}>{s.heading}</h2>
           {s.body.map((p) => <p class="about-p">{p}</p>)}
+        </section>
+      ))}
+      {deepSections.map((s) => (
+        <section class="about-section about-deep">
+          <h2 class="h2-card" id={slugify(s.heading)}>{s.heading}</h2>
+          <Fragment set:html={s.html} />
         </section>
       ))}
     </div>
@@ -240,5 +256,63 @@ const allFaqs = faqs ? [...faqs, ...universalFaqs] : universalFaqs;
   }
   .mcp-callout p {
     margin-bottom: 0;
+  }
+  .about-deep :global(p) {
+    font-size: .97rem;
+    line-height: 1.68;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .about-deep :global(code) {
+    font-family: var(--font-mono);
+    font-size: .88em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-soft, rgba(127,127,127,.12));
+  }
+  .about-deep :global(ul), .about-deep :global(ol) {
+    margin: 0 0 12px 1.2em;
+    font-size: .97rem;
+    line-height: 1.68;
+    color: var(--text-muted);
+  }
+  .about-deep :global(li) { margin: 4px 0; }
+  .about-deep :global(.table-wrap) {
+    overflow-x: auto;
+    margin: 4px 0 16px;
+  }
+  .about-deep :global(.deep-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+    line-height: 1.5;
+  }
+  .about-deep :global(.deep-table th),
+  .about-deep :global(.deep-table td) {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .about-deep :global(.deep-table th) {
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .about-deep :global(.deep-code) {
+    margin: 4px 0 16px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft, rgba(127,127,127,.08));
+    overflow-x: auto;
+    font-size: .85rem;
+    line-height: 1.55;
+  }
+  .about-deep :global(.deep-code code) {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    white-space: pre;
   }
 </style>
