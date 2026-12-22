@@ -1,16 +1,20 @@
 ---
 import ToolPage from '@versal/ui/ToolPage.astro';
 
-const title = "JSON Schema Validator  — Draft 2020-12";
-const description = "Validate JSON against a JSON Schema (draft 2020-12, 2019-09, draft-07) with detailed error messages. Ideal for LLM structured output and API contracts.";
+const title = "JSON Schema Validator — Draft 2020-12 Core Keywords";
+const description = "Validate JSON against a JSON Schema — the core keyword set shared by draft 2020-12, 2019-09 and draft-07. Errors show the instance path and the failing keyword. Runs in your browser.";
 const faqs = [
   {
     "question": "How do I validate JSON against a JSON Schema?",
-    "answer": "Paste your JSON document in the left panel and your JSON Schema in the right panel. Click Validate and the tool checks whether your document satisfies every rule in the schema, reporting all errors with JSON paths."
+    "answer": "Paste the schema on the left and the JSON document on the right, then click Validate. The tool walks the document against every keyword it implements and lists each failure with its instance path (for example user.email), the keyword that failed (type, required, pattern, enum …) and a one-line message. A document that parses as JSON but breaks the schema gets a list of violations; unparseable JSON gets the parser's message instead."
   },
   {
-    "question": "Which JSON Schema drafts are supported?",
-    "answer": "Draft-07, draft-2019-09, and draft-2020-12 are fully supported. This includes all core keywords: type, required, properties, patternProperties, additionalProperties, enum, const, format, $ref, allOf, anyOf, oneOf, if/then/else, and more."
+    "question": "Which JSON Schema keywords does this validator check?",
+    "answer": "Type (string or array), enum, const, required, properties, additionalProperties (boolean or schema), items (single schema), minItems, maxItems, uniqueItems, minLength, maxLength, pattern, minimum, maximum, multipleOf, allOf, anyOf, oneOf, not and if/then/else. The behaviour is the same for draft-07, 2019-09 and 2020-12 input: the validator applies this shared keyword set rather than switching rules by draft. All processing happens in your browser."
+  },
+  {
+    "question": "Why are format and $ref not enforced?",
+    "answer": "Because those keywords are not implemented here, and JSON Schema treats unknown keywords as annotations — so a schema that relies on them passes more easily than it should. format (email, date-time, uri), $ref and $defs, patternProperties, exclusiveMinimum and exclusiveMaximum, contains, prefixItems and unevaluatedProperties are all ignored. Treat a green tick as a fast first pass and use a spec-complete validator in your test suite for those."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
@@ -45,13 +49,6 @@ import BaseLayout from '@versal/ui/BaseLayout';
   <h1>JSON Schema Validator</h1>
   <div class="card mt-2">
     <div class="row" style="gap:8px;margin-bottom:12px;">
-      <label class="text-muted" for="schemaVersion">Schema Version</label>
-      <select id="schemaVersion">
-        <option value="2020-12">2020-12 (latest)</option>
-        <option value="2019-09">2019-09</option>
-        <option value="draft-07" selected>draft-07 (most used)</option>
-        <option value="draft-04">draft-04</option>
-      </select>
       <button class="ghost" id="loadTemplate">Load AI Template</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
@@ -83,15 +80,15 @@ import BaseLayout from '@versal/ui/BaseLayout';
 
   <h2>How it works</h2>
   <ul>
-    <li>Paste a JSON Schema (any draft version) on the left and a JSON document on the right.</li>
-    <li>Click <strong>Validate</strong>  — the schema is parsed and the document is validated against every constraint.</li>
+    <li>Paste a JSON Schema on the left and a JSON document on the right. The same keyword set is applied to draft-07, 2019-09 and 2020-12 schemas.</li>
+    <li>Click <strong>Validate</strong>  — the schema is parsed and the document is checked against every keyword the validator implements.</li>
     <li>Errors show the exact path (e.g. <code>user.email</code>), the failed keyword (<code>type</code>, <code>required</code>, <code>pattern</code>, <code>enum</code>), and a human-readable message.</li>
     <li>Use the <strong>AI Template</strong> button to load a preset schema for OpenAI function calling / Claude tool use.</li>
   </ul>
 
   <h2>About JSON Schema Validator</h2>
   <p class="text-muted">JSON Schema is a declarative vocabulary for describing the structure and constraints of JSON documents  — types, required fields, ranges, patterns, enums, nested objects, and conditional logic. Every major AI platform now supports JSON Schema natively for structured outputs: OpenAI's <code>response_format.json_schema</code>, Anthropic's tool definitions, and Gemini's <code>genai.protos.Schema</code> all expect valid JSON Schema. When you define a schema for an LLM response, this tool lets you validate both the schema itself and the actual output the model produces  — catching missing fields, wrong types, and constraint violations before they reach production code.</p>
-  <p class="text-muted">This validator supports <code>type</code>, <code>required</code>, <code>enum</code>, <code>const</code>, <code>properties</code>, <code>additionalProperties</code>, <code>patternProperties</code>, <code>allOf</code>, <code>anyOf</code>, <code>oneOf</code>, <code>not</code>, <code>if/then/else</code>, <code>minLength</code>/<code>maxLength</code>, <code>pattern</code>, <code>minimum</code>/<code>maximum</code>/<code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>/<code>multipleOf</code>, <code>minItems</code>/<code>maxItems</code>/<code>uniqueItems</code>/<code>contains</code>, <code>items</code>, and <code>$ref</code> (local references only). All processing happens in your browser  — no document or schema is uploaded anywhere.</p>
+  <p class="text-muted">This validator checks <code>type</code> (string or array), <code>enum</code>, <code>const</code>, <code>required</code>, <code>properties</code>, <code>additionalProperties</code>, <code>items</code> (single schema), <code>minItems</code>/<code>maxItems</code>/<code>uniqueItems</code>, <code>minLength</code>/<code>maxLength</code>/<code>pattern</code>, <code>minimum</code>/<code>maximum</code>/<code>multipleOf</code>, <code>allOf</code>, <code>anyOf</code>, <code>oneOf</code>, <code>not</code> and <code>if</code>/<code>then</code>/<code>else</code>. Everything else — <code>format</code>, <code>$ref</code>/<code>$defs</code>, <code>patternProperties</code>, <code>exclusiveMinimum</code>/<code>exclusiveMaximum</code>, <code>contains</code>, <code>prefixItems</code>, <code>unevaluatedProperties</code> — is ignored, so a schema that relies on those passes here more easily than it should; check them with a full validator before shipping. All processing happens in your browser  — no document or schema is uploaded anywhere.</p>
 </ToolPage>
 
 <style>
@@ -107,14 +104,6 @@ import BaseLayout from '@versal/ui/BaseLayout';
 <script is:inline>
 (function () {
   const $ = id => document.getElementById(id);
-
-  function parseSchemaDraft(schema) {
-    if (!schema || !schema.$schema) return $('schemaVersion').value;
-    const m = schema.$schema.match(/draft-(\d+)|(\d{4}-\d{2})/);
-    if (!m) return $('schemaVersion').value;
-    if (m[2]) return m[2];
-    return 'draft-' + m[1];
-  }
 
   function validateType(value, expected) {
     if (expected === 'number') return typeof value === 'number' && !Number.isNaN(value);
