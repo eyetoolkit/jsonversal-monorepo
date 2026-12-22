@@ -6,11 +6,15 @@ const description = "Paste logs or config files to detect leaked credentials  �
 const faqs = [
   {
     "question": "How do I scan for exposed secrets in my code?",
-    "answer": "Paste your source code or configuration file into the input and click Scan. The tool checks for common secret patterns: AWS keys, GitHub tokens, API keys, database connection strings, private keys, and generic secret strings. Matches are highlighted with severity levels."
+    "answer": "Paste the text — source code, a .env file, a CI log or a config dump — into the input and click Scan for secrets. The scanner runs nine vendor patterns (AWS access key IDs, GitHub and GitLab tokens, Stripe, Slack, OpenAI, Google keys, PEM private keys and JWTs), adds a contextual rule for 40-character AWS secret access keys, and can optionally flag generic high-entropy strings. Each finding is listed with its line and column so you can jump to the source."
   },
   {
     "question": "What types of secrets are detected?",
-    "answer": "The scanner detects AWS access keys, GitHub personal access tokens, Stripe keys, Slack tokens, Discord webhooks, Firebase URLs, generic API keys, JWT secrets, RSA private keys, and connection strings for MySQL, PostgreSQL, and MongoDB."
+    "answer": "The fixed rules cover AWS access key IDs (AKIA…) and secret access keys appearing within 160 characters of an AWS or secret-access keyword, GitHub ghp_ and github_pat_ tokens, GitLab glpat- tokens, Stripe sk_live_ and sk_test_ keys, Slack xox?- tokens, OpenAI sk- keys, Google AIza keys, PEM private key blocks and JWTs. With the high-entropy checkbox on, 32+ character hex and base64-ish strings that look random are flagged too. Connection strings, Discord webhooks and Firebase URLs have no dedicated rule."
+  },
+  {
+    "question": "Is it safe to paste a real secret into this scanner?",
+    "answer": "The scan runs entirely in your browser — the text is never sent to a server, so nothing is uploaded while you check. Treat the result as sensitive anyway: clicking a finding copies the full unmasked value to your clipboard, and the redacted output still shows where each secret sat. If a live credential turns up, revoke it at the provider first, then check the audit log, then purge it from history."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
