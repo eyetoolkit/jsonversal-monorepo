@@ -2,15 +2,19 @@
 import ToolPage from '@versal/ui/ToolPage.astro';
 
 const title = "X.509 Certificate Decoder";
-const description = "Decode PEM X.509 certificates in your browser  — subject, issuer, validity, public key, SANs and extensions. A compact DER/ASN.1 parser, nothing uploaded.";
+const description = "Decode a PEM X.509 certificate in your browser — subject, issuer, validity, public key, SANs and extensions. A compact DER/ASN.1 parser, nothing uploaded.";
 const faqs = [
   {
     "question": "How do I decode an X.509 certificate?",
-    "answer": "Paste a PEM-encoded or DER binary X.509 certificate into the input. The tool decodes it immediately and displays the full certificate chain, subject, issuer, validity dates, public key algorithm, serial number, and extensions."
+    "answer": "Paste the PEM text — the -----BEGIN CERTIFICATE----- block from a .crt, .pem or TLS handshake — or just its base64 body, then press Decode. The tool shows the version, serial number, signature algorithm, issuer, validity dates, subject, public key (RSA modulus and exponent, or the named EC curve), and the decoded extensions: subjectAltName, keyUsage, extendedKeyUsage, basicConstraints and key identifiers. If you paste a full chain, only the first certificate is decoded. Raw DER binary files are not accepted; convert them to PEM first."
   },
   {
-    "question": "Can I decode CSR (Certificate Signing Request)?",
-    "answer": "Yes. The tool also decodes PKCS#10 Certificate Signing Requests, showing the subject, public key, and any requested extensions. Paste the PEM-encoded CSR to decode it."
+    "question": "Can I decode a CSR (Certificate Signing Request)?",
+    "answer": "No. This decoder reads X.509 certificates only. A PKCS#10 CSR is a different ASN.1 structure (CertificationRequest) and is rejected with a message saying so. To inspect a CSR, run openssl req -in request.csr -noout -text locally."
+  },
+  {
+    "question": "Does the decoder check whether a certificate is valid or trusted?",
+    "answer": "No. It prints the fields as encoded and makes no network calls: it does not verify the signature, build a chain to a root, compare the names against a hostname, check revocation, or compare the dates with today's clock. An expired certificate still prints its validity dates. Use a TLS stack or openssl verify for trust decisions."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
@@ -36,14 +40,14 @@ import BaseLayout from '@versal/ui/BaseLayout';
       "heading": "Walking the structure",
       "body": [
         "Decoding descends Certificate → tbsCertificate → optional `[0]` version, where an absent tag means v1 and the tool reports the parsed value plus one, then serial, signature algorithm, issuer, validity, subject, SubjectPublicKeyInfo, and finally any `[3]` extensions. Names nest twice over — SEQUENCE of SET of SEQUENCE of an OID and a value — and values are decoded by tag, including BMPString read as UTF-16BE rather than as bytes.",
-        "The SPKI is opened one level deeper: for RSA the tool skips the BIT STRING's unused-bits octet and reports the modulus length and exponent, for EC it reads the named-curve OID from the algorithm parameters. Extensions get real renderers rather than hex dumps — subjectAltName split by general-name tag (`0x82` DNS, `0x81` email, `0x86` URI, `0x87` raw IP bytes), keyUsage unpacked from its bit string into the nine named usages, basicConstraints as CA plus pathLen, and extendedKeyUsage resolved to serverAuth, clientAuth, codeSigning and the rest."
+        "The SPKI is opened one level deeper: for RSA the tool skips the BIT STRING's unused-bits octet and reports the modulus length and exponent, for EC it reads the named-curve OID from the algorithm parameters. Extensions get real renderers rather than hex dumps — subjectAltName split by general-name tag (`0x82` DNS, `0x81` email, `0x86` URI, `0x87` four-byte IPv4 or sixteen-byte IPv6), keyUsage unpacked from its bit string into the nine named usages, basicConstraints as CA plus pathLen, extendedKeyUsage resolved to serverAuth, clientAuth, codeSigning and the rest, and the two key-identifier extensions reduced to their hex key ids."
       ]
     },
     {
       "heading": "What this parser does not tell you",
       "body": [
-        "It verifies no signature, builds no chain to a trust anchor, matches no hostname, and makes no network calls at all — so it cannot tell you whether a certificate has been revoked, because CRL distribution points and OCSP responders would both require fetching. The validity dates shown mean the window is well-formed and in the future, not that anyone vouches for the certificate. Trust decisions belong to a real TLS stack with a populated root store.",
-        "Two parsing limits are worth knowing. Only the first certificate in a pasted chain is decoded, because the surrounding bytes are ignored after the outermost SEQUENCE, so a full chain is silently truncated to its first entry rather than reported as an error. And the PEM stripper only matches uppercase-letter header text, so blocks whose label contains digits or whose body carries parameters such as `Proc-Type:` will confuse it."
+        "It verifies no signature, builds no chain to a trust anchor, matches no hostname, and makes no network calls at all — so it cannot tell you whether a certificate has been revoked, because CRL distribution points and OCSP responders would both require fetching. The validity dates are printed as encoded and are never compared with today's clock: an expired certificate still shows its dates, and a future date means only that the fields parsed, not that anyone vouches for the certificate. Trust decisions belong to a real TLS stack with a populated root store.",
+        "A few input limits and quirks are worth knowing. Only the first certificate in a pasted chain is decoded: the PEM matcher takes the first BEGIN to END block and ignores the rest, so a full chain shows the leaf without warning. Raw DER bytes are not accepted — the input has to be PEM or bare base64 text — and a PEM block carrying RFC 1421 headers such as `Proc-Type:` inside the armour fails to decode, because those lines are not base64. Finally, the parser rejects indefinite lengths but accepts non-minimal long-form lengths, so it is more permissive than strict DER."
       ]
     }
   ]}
@@ -72,7 +76,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
 
   <h2>How it works</h2>
   <ul>
-    <li>Paste a PEM certificate (the <code>-----BEGIN CERTIFICATE-----</code> block from a <code>.crt</code>, <code>.pem</code>, or TLS handshake).</li>
+    <li>Paste a PEM certificate (the <code>-----BEGIN CERTIFICATE-----</code> block from a <code>.crt</code>, <code>.pem</code>, or TLS handshake) or just its base64 body. If you paste a chain, only the first certificate is decoded; raw DER bytes are not accepted.</li>
     <li>The tool base64-decodes the body into DER and walks the ASN.1 structure: version, serial, signature, issuer, validity, subject, public key, and extensions.</li>
     <li>Subject Alternative Names (DNS / IP / email / URI) and key usage flags are decoded from the standard X.509 extension OIDs.</li>
     <li>Everything is parsed on your device  — certificates are public by design, but your data still never leaves the browser.</li>
@@ -262,7 +266,8 @@ hg==
       const sr = derReader(inner, seq.valueStart, seq.valueEnd);
       const modTlv = sr.readTlv();
       const expTlv = sr.readTlv();
-      details = `modulus ${modTlv.valueEnd - modTlv.valueStart} bytes · exponent ${bytesToInt(inner.subarray(expTlv.valueStart, expTlv.valueEnd))}`;
+      const mStart = modTlv.valueStart + (inner[modTlv.valueStart] === 0 ? 1 : 0);
+      details = `modulus ${modTlv.valueEnd - mStart} bytes · exponent ${bytesToInt(inner.subarray(expTlv.valueStart, expTlv.valueEnd))}`;
     } else if (alg.startsWith('Elliptic curve')) {
       try {
         const pr = derReader(sub, algTlv.valueStart, algTlv.valueEnd);
@@ -278,9 +283,11 @@ hg==
 
   function parseExtensions(sub, tlv) {
     const r = derReader(sub, tlv.valueStart, tlv.valueEnd);
+    const seqOf = r.readTlv(); // SEQUENCE OF Extension
+    const outer = derReader(sub, seqOf.valueStart, seqOf.valueEnd);
     const out = [];
-    while (r.pos < tlv.valueEnd) {
-      const seq = r.readTlv();
+    while (outer.pos < seqOf.valueEnd) {
+      const seq = outer.readTlv();
       const sr = derReader(sub, seq.valueStart, seq.valueEnd);
       const oidTlv = sr.readTlv();
       const oid = oidToString(sub, oidTlv);
@@ -294,49 +301,64 @@ hg==
         valTlv = first;
       }
       const inner = sub.subarray(valTlv.valueStart, valTlv.valueEnd);
-      out.push({ oid, critical, value: renderExtension(sub, oid, inner) });
+      out.push({ oid, name: OID_LABELS[oid] || '', critical, value: renderExtension(sub, oid, inner) });
     }
     return out;
   }
 
   function renderExtension(sub, oid, inner) {
     switch (oid) {
-      case '2.5.29.14': // subjectKeyIdentifier
-        return 'keyid: ' + bytesToHex(inner);
+      case '2.5.29.14': { // subjectKeyIdentifier
+        try {
+          const t = derReader(inner).readTlv();
+          return 'keyid: ' + bytesToHex(inner.subarray(t.valueStart, t.valueEnd));
+        } catch { return 'keyid: ' + bytesToHex(inner); }
+      }
       case '2.5.29.15': { // keyUsage (BIT STRING)
-        const bits = [];
-        const unused = inner[0] || 0;
-        const total = Math.min((inner.length - 1) * 8 - unused, KEY_USAGE.length);
-        for (let i = 0; i < total; i++) {
-          if ((inner[1 + Math.floor(i / 8)] & (0x80 >> (i % 8))) !== 0) bits.push(KEY_USAGE[i]);
-        }
-        return bits.length ? bits.join(', ') : '(none)';
+        try {
+          const bs = derReader(inner).readTlv();
+          const data = inner.subarray(bs.valueStart, bs.valueEnd);
+          const bits = [];
+          const unused = data[0] || 0;
+          const total = Math.min((data.length - 1) * 8 - unused, KEY_USAGE.length);
+          for (let i = 0; i < total; i++) {
+            if ((data[1 + Math.floor(i / 8)] & (0x80 >> (i % 8))) !== 0) bits.push(KEY_USAGE[i]);
+          }
+          return bits.length ? bits.join(', ') : '(none)';
+        } catch { return bytesToHex(inner).slice(0, 32); }
       }
       case '2.5.29.17': { // subjectAltName
-        const r = derReader(inner);
-        const names = [];
-        while (r.pos < inner.length) {
-          const gn = r.readTlv();
-          const v = text(inner.subarray(gn.valueStart, gn.valueEnd));
-          switch (gn.tag) {
-            case 0x82: names.push(`DNS: ${v}`); break;
-            case 0x81: names.push(`email: ${v}`); break;
-            case 0x86: names.push(`URI: ${v}`); break;
-            case 0x87: {
-              const b = inner.subarray(gn.valueStart, gn.valueEnd);
-              names.push(`IP: ${Array.from(b).join('.')}`);
-              break;
+        try {
+          const seq = derReader(inner).readTlv();
+          const r = derReader(inner, seq.valueStart, seq.valueEnd);
+          const names = [];
+          while (r.pos < seq.valueEnd) {
+            const gn = r.readTlv();
+            const v = text(inner.subarray(gn.valueStart, gn.valueEnd));
+            switch (gn.tag) {
+              case 0x82: names.push(`DNS: ${v}`); break;
+              case 0x81: names.push(`email: ${v}`); break;
+              case 0x86: names.push(`URI: ${v}`); break;
+              case 0x87: {
+                const b = inner.subarray(gn.valueStart, gn.valueEnd);
+                if (b.length === 4) names.push(`IP: ${Array.from(b).join('.')}`);
+                else if (b.length === 16) {
+                  const g = [];
+                  for (let i = 0; i < 16; i += 2) g.push(((b[i] << 8) | b[i + 1]).toString(16));
+                  names.push(`IP: ${g.join(':')}`);
+                } else names.push(`IP raw: ${bytesToHex(b)}`);
+                break;
+              }
+              case 0xa0: names.push(`otherName: ${bytesToHex(inner.subarray(gn.valueStart, gn.valueEnd)).slice(0, 32)}…`); break;
+              default: names.push(`tag 0x${gn.tag.toString(16)}: ${v.slice(0, 40)}`);
             }
-            case 0xa0: names.push(`otherName: ${bytesToHex(inner.subarray(gn.valueStart, gn.valueEnd)).slice(0, 32)}…`); break;
-            default: names.push(`tag 0x${gn.tag.toString(16)}: ${v.slice(0, 40)}`);
           }
-        }
-        return names.length ? names.join(' · ') : '(empty)';
+          return names.length ? names.join(' · ') : '(empty)';
+        } catch { return bytesToHex(inner).slice(0, 32); }
       }
       case '2.5.29.19': { // basicConstraints
         try {
-          const r = derReader(inner);
-          const seq = r.readTlv();
+          const seq = derReader(inner).readTlv();
           const sr = derReader(inner, seq.valueStart, seq.valueEnd);
           const parts = [];
           while (sr.pos < seq.valueEnd) {
@@ -344,11 +366,25 @@ hg==
             if (t.tag === 0x01) parts.push('CA: ' + (inner[t.valueStart] !== 0));
             if (t.tag === 0x02) parts.push('pathLen: ' + bytesToInt(inner.subarray(t.valueStart, t.valueEnd)));
           }
-          return parts.join(', ');
+          return parts.length ? parts.join(', ') : 'CA: false';
         } catch { return '—'; }
       }
-      case '2.5.29.35': // authorityKeyIdentifier
-        return 'keyid: ' + bytesToHex(inner).slice(0, 40) + '…';
+      case '2.5.29.35': { // authorityKeyIdentifier
+        try {
+          const r = derReader(inner);
+          const seq = r.readTlv();
+          const sr = derReader(inner, seq.valueStart, seq.valueEnd);
+          const parts = [];
+          while (sr.pos < seq.valueEnd) {
+            const t = sr.readTlv();
+            const b = inner.subarray(t.valueStart, t.valueEnd);
+            if (t.tag === 0x80) parts.push('keyid: ' + bytesToHex(b));
+            else if (t.tag === 0x82) parts.push('serial: ' + bytesToHex(b));
+            else parts.push('tag 0x' + t.tag.toString(16) + ': ' + bytesToHex(b).slice(0, 32));
+          }
+          return parts.length ? parts.join(' · ') : '—';
+        } catch { return 'keyid: ' + bytesToHex(inner).slice(0, 40) + '…'; }
+      }
       case '2.5.29.37': { // extendedKeyUsage
         try {
           const r = derReader(inner);
@@ -373,6 +409,18 @@ hg==
   function decode(der) {
     const certTlv = derReader(der).readTlv();
     const tbsTlv = derReader(der, certTlv.valueStart, certTlv.valueEnd).readTlv();
+    try {
+      const probe = derReader(der, tbsTlv.valueStart, tbsTlv.valueEnd);
+      const p1 = probe.readTlv();
+      if (p1.tag === 0x02) {
+        const p2 = probe.readTlv();
+        if (p2.tag === 0x30 && p2.valueEnd > p2.valueStart && der[p2.valueStart] === 0x31) {
+          throw new Error('This looks like a PKCS#10 certificate request (CSR), not an X.509 certificate; only certificates are decoded here.');
+        }
+      }
+    } catch (e) {
+      if (String(e.message).startsWith('This looks like')) throw e;
+    }
     const r = derReader(der, tbsTlv.valueStart, tbsTlv.valueEnd);
 
     let version = 'v1';
@@ -412,7 +460,10 @@ hg==
 
   function render(decoded) {
     const L = [];
-    const push = (k, v) => L.push((k + ':').padEnd(24, ' ') + v);
+    const push = (k, v) => {
+      const key = k + ':';
+      L.push((key.length >= 24 ? key + ' ' : key.padEnd(24, ' ')) + v);
+    };
     push('Version', decoded.version);
     push('Serial number', decoded.serial.slice(0, 48) + (decoded.serial.length > 48 ? '…' : ''));
     push('Signature algorithm', decoded.sigAlg);
@@ -426,16 +477,20 @@ hg==
       L.push('');
       push('Extensions', '');
       for (const ext of decoded.extensions) {
-        push('  ' + ext.oid, (ext.critical ? 'critical · ' : '') + ext.value);
+        push('  ' + ext.oid + (ext.name ? ' (' + ext.name + ')' : ''), (ext.critical ? 'critical · ' : '') + ext.value);
       }
     }
     return L.join('\n');
   }
 
   function pemToDer(pem) {
-    const b64 = pem.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+    const m = pem.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/);
+    const b64 = (m ? m[2] : pem).replace(/\s+/g, '');
     if (!b64) throw new Error('No certificate body found. Paste a full PEM block.');
-    const bin = atob(b64);
+    let bin;
+    try { bin = atob(b64); } catch {
+      throw new Error('Input is not base64 PEM text. Paste the -----BEGIN CERTIFICATE----- block (a chain is fine — the first certificate is decoded) or the base64 body on its own.');
+    }
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
