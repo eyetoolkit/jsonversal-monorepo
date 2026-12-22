@@ -2,15 +2,19 @@
 import ToolPage from '@versal/ui/ToolPage.astro';
 
 const title = "JSON to Pydantic Model";
-const description = "Generate Pydantic v2 BaseModel classes from a JSON sample. Get type-safe Python models for API responses, configs, and LLM structured output.";
+const description = "Generate Pydantic v2 BaseModel classes from a JSON sample — type-annotated Python classes for API responses, configs and LLM structured output. Runs in your browser.";
 const faqs = [
   {
     "question": "How do I convert JSON to a Pydantic model?",
-    "answer": "Paste a JSON sample into the input and click Generate Model. The tool analyses the data types and produces Python Pydantic v2 BaseModel classes with proper type annotations. Optional fields are inferred from null values."
+    "answer": "Paste a JSON sample into the input and click Generate Model. The tool infers types from the sample and emits Pydantic v2 code: BaseModel subclasses, List[...] and Union[...] for arrays, nested models declared above the class that references them, Field(alias=\"original\") wherever a JSON key had to be renamed for Python, and Optional[Any] = None for keys whose sampled value was null."
   },
   {
-    "question": "What Pydantic version does it generate?",
-    "answer": "It generates Pydantic v2 compatible code using the BaseModel class, model_validator, and Field syntax. It also produces FastAPI-compatible response models with from_dict and to_dict helper methods."
+    "question": "What Pydantic v2 code does it generate?",
+    "answer": "Plain BaseModel subclasses using typing annotations (List, Optional, Union) and Field for aliases. It does not emit model_validator, model_config, from_dict or to_dict helpers, Field constraints, Literal enums or default_factory — add those by hand. The output imports BaseModel, Field and the typing names it uses, and validates with model.model_validate(data); FastAPI accepts the root class directly as a response model."
+  },
+  {
+    "question": "Why does model_validate fail when I pass the Python field names?",
+    "answer": "When a JSON key is renamed (for example first-name to first_name), the field carries Field(alias=\"first-name\") and Pydantic v2 validates by the alias by default, so the dict must use the original wire keys. To accept the Python names too, add model_config = ConfigDict(populate_by_name=True) to the class, or call model_validate with the aliases. The same applies to constructing the class with key names."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
@@ -28,15 +32,15 @@ import BaseLayout from '@versal/ui/BaseLayout';
     {
       "heading": "Names, aliases and annotation mapping",
       "body": [
-        "Field names are sanitised for Python: invalid characters become underscores, a leading digit gets an underscore prefix, and a name colliding with one of thirty-seven Python keywords gains a trailing underscore, so `class` becomes `class_` and `match` becomes `match_`. Whenever the sanitised name differs from the JSON key, the field is annotated `Field(alias=\"original\")` so parsing still matches the wire format exactly.",
-        "Types map as expected: integers to `int`, fractional numbers to `float`, strings to `str`, booleans to `bool`. A `null` value produces `Optional[...]` with a `= None` default, which makes the field genuinely optional rather than required-but-nullable — a distinction that matters if a missing key should be an error rather than a silent `None`."
+        "Field names are sanitised for Python: invalid characters become underscores, leading underscores are stripped and a leading digit or an otherwise empty result gets a `field_` prefix, and a name colliding with one of thirty-seven Python keywords gains a trailing underscore, so `class` becomes `class_` and `match` becomes `match_`. Names Pydantic v2 reserves — `model_config`, `model_dump`, `model_validate` and their JSON variants — also get a trailing underscore, and a second key that sanitises to the same name gains a numeric suffix (`a_b_2`) instead of silently overwriting the first field. Whenever the final name differs from the JSON key, the field is annotated `Field(alias=\"original\")` so parsing still matches the wire format exactly.",
+        "Types map as expected: integers to `int`, fractional numbers to `float`, strings to `str`, booleans to `bool`. A `null` value produces `Optional[Any]` with a `= None` default, which makes the field genuinely optional rather than required-but-nullable — a distinction that matters if a missing key should be an error rather than a silent `None`."
       ]
     },
     {
       "heading": "How arrays and nested models are emitted",
       "body": [
-        "Nested objects of any depth each become their own `BaseModel` class, declared above the model that references them, and the root becomes `RootModel`. Arrays are annotated `List[...]`, with heterogeneous element types collapsed into a `Union`, and an array of objects emits its own element class — `items: List[ItemsModel]` — rather than referencing a name the file never defines. Class names come from the key, so two keys that differ only by capitalisation get a numeric suffix instead of colliding. An empty array becomes `List[Any]`, since an empty sample carries no element type at all — fill it in yourself rather than leaving it unvalidated.",
-        "Aliases and optionality interact in one way worth knowing: a field whose JSON key needed sanitising is emitted as `Field(alias=\"original\")`, and a `null` value is emitted as `Optional[Any] = None`. When both apply the default is folded into the `Field` call as `Field(None, alias=\"...\")`, so the field stays optional instead of becoming required. A key starting with a digit is prefixed with `field_`, because Pydantic rejects field names with a leading underscore."
+        "Nested objects of any depth each become their own `BaseModel` class, declared above the model that references them, and the root object becomes a class named `RootModel` — a plain `BaseModel` subclass, not `pydantic.RootModel`. A scalar or array root has no class of its own and is written as a type alias instead, such as `RootModel = List[ItemModel]` or `RootModel = int`. Arrays are annotated `List[...]`, with heterogeneous element types collapsed into a `Union`, and an array of objects emits its own element class — `items: List[ItemsModel]` — rather than referencing a name the file never defines. Object elements in one array are merged key by key, taking the first value seen for each key. Class names come from the key, so two keys that differ only by capitalisation get a numeric suffix instead of colliding. An empty array becomes `List[Any]`, since an empty sample carries no element type at all — fill it in yourself rather than leaving it unvalidated.",
+        "Aliases and optionality interact in one way worth knowing: a field whose JSON key needed sanitising is emitted as `Field(alias=\"original\")`, and a `null` value is emitted as `Optional[Any] = None`. When both apply the default is folded into the `Field` call as `Field(None, alias=\"...\")`, so the field stays optional instead of becoming required. Because Pydantic v2 treats leading underscores as private attributes, leading underscores are stripped (`$schema` becomes `_schema` and then `schema`) and a key starting with a digit gets a `field_` prefix."
       ]
     },
     {
@@ -79,7 +83,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
   <h2>How it works</h2>
   <ul>
     <li>Paste a JSON sample representing your expected data shape.</li>
-    <li>Click <strong>Generate Pydantic Model</strong>  — nested objects become their own <code>BaseModel</code> classes, arrays become <code>List[...]</code>, and nullable values become <code>Optional[...]</code>.</li>
+    <li>Click <strong>Generate Pydantic Model</strong>  — nested objects become their own <code>BaseModel</code> classes, arrays become <code>List[...]</code>, and nullable values become <code>Optional[Any] = None</code>, and renamed keys keep their JSON spelling through <code>Field(alias=...)</code>.</li>
     <li>Copy the generated classes into your Python project and use them for validation, serialization, and type hints.</li>
   </ul>
 
@@ -111,13 +115,21 @@ print(user.name, user.address.city)</pre>
 
   const KEYWORDS = new Set(['class', 'def', 'import', 'from', 'return', 'pass', 'None', 'True', 'False', 'and', 'or', 'not', 'if', 'else', 'elif', 'for', 'while', 'in', 'is', 'lambda', 'global', 'nonlocal', 'try', 'except', 'finally', 'raise', 'with', 'as', 'assert', 'break', 'continue', 'del', 'yield', 'async', 'await', 'match', 'case']);
 
+  // Pydantic v2 refuses these as field names or as conflicts with BaseModel
+  // methods; a trailing underscore keeps the class importable, and the
+  // original key is preserved through Field(alias="...").
+  const RESERVED = new Set(['model_config', 'model_dump', 'model_dump_json', 'model_validate', 'model_validate_json', 'model_validate_strings']);
+
   function pyName(s) {
     let n = s.replace(/[^a-zA-Z0-9_]/g, '_');
-    // A leading underscore would make Pydantic treat the field as a private
-    // attribute and reject it, so a leading digit gets a word prefix instead.
+    // Pydantic v2 treats names with leading underscores as private attributes
+    // and rejects them as fields, so strip them and regenerate a usable name
+    // when nothing is left ("$schema" -> "schema", "名前" -> "field").
+    n = n.replace(/^_+/, '');
     if (/^[0-9]/.test(n)) n = 'field_' + n;
-    if (!/^[a-zA-Z_]/.test(n)) n = '_' + n;
+    if (!n) n = 'field';
     if (KEYWORDS.has(n)) n = n + '_';
+    if (RESERVED.has(n)) n = n + '_';
     return n;
   }
 
@@ -194,8 +206,18 @@ print(user.name, user.address.city)</pre>
 
     function modelClass(obj, className) {
       const lines = [];
+      const taken = new Set();
       for (const [k, v] of Object.entries(obj)) {
-        const field = pyName(k);
+        let field = pyName(k);
+        // Two JSON keys can sanitise to the same name ("a-b" and "a_b", or
+        // "class" and "class_"). Keep both fields and give the later one a
+        // numeric suffix, with its own alias so each key still maps back.
+        if (taken.has(field)) {
+          let n = 2;
+          while (taken.has(field + '_' + n)) n++;
+          field = field + '_' + n;
+        }
+        taken.add(field);
         const alias = field === k ? null : k;
         const optional = v === null;
         const typeStr = optional ? 'Optional[Any]' : typeExpr(v, capitalize(k));
@@ -209,7 +231,9 @@ print(user.name, user.address.city)</pre>
       if (cls.lines.length === 0) return head + '    pass';
       return head + cls.lines.map((l) => {
         let s = '    ' + l.field + ': ' + l.type;
-        if (l.alias) s += ' = Field(' + (l.optional ? 'None, ' : '') + 'alias=' + JSON.stringify(l.alias) + ')';
+        // Check for null, not truthiness: an empty JSON key "" is a real key
+        // and must keep Field(alias="") to round-trip.
+        if (l.alias !== null) s += ' = Field(' + (l.optional ? 'None, ' : '') + 'alias=' + JSON.stringify(l.alias) + ')';
         else if (l.optional) s += ' = None';
         return s;
       }).join('\n');
