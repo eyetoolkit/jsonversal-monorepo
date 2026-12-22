@@ -2,15 +2,19 @@
 import ToolPage from '@versal/ui/ToolPage.astro';
 
 const title = "Crontab Parser  — Explain cron expressions";
-const description = "Translate crontab expressions (5-field or 6-field) into plain English and preview the next 10 run times. Works for Linux cron, Kubernetes CronJobs and CI.";
+const description = "Translate crontab expressions into plain English and preview the next 10 run times in local time and UTC. Five-field Vixie/Linux cron, Kubernetes CronJob schedules, and a 6-field toggle that accepts a leading seconds field.";
 const faqs = [
   {
     "question": "How do I parse a cron expression?",
-    "answer": "Enter a cron expression (e.g. 0 9 * * 1-5) in the input. The tool immediately shows the next 5 execution times and a human-readable description of when the job runs. It validates the expression and reports syntax errors."
+    "answer": "Type an expression such as 0 9 * * 1-5 and press Parse (or Enter). Each field is expanded into its values, described in plain English, and turned into the next 10 run times — browser-local wall clock on the left, the UTC instant on the right. A field that resolves to no values is reported as an error naming that field; the preview scans about 416 days ahead."
   },
   {
     "question": "What cron format is supported?",
-    "answer": "Standard 5-field cron: minute (0-59), hour (0-23), day of month (1-31), month (1-12), day of week (0-6). It supports ranges, steps, lists, and special strings (@hourly, @daily, @weekly, @monthly, @yearly/@annually)."
+    "answer": "Five fields — minute (0-59), hour (0-23), day of month (1-31), month (1-12), day of week (0-7, where 0 and 7 are both Sunday) — with month and weekday names, ranges, steps, lists, and the macros @yearly, @annually, @monthly, @weekly, @daily, @midnight, @hourly and @reboot. A 6-field toggle accepts a leading seconds field, though the preview still steps minute by minute. Day-of-month and day-of-week follow Vixie cron: both are ORed when neither field starts with *, and ? is treated as *."
+  },
+  {
+    "question": "Why does a 29 February or yearly schedule show no runs?",
+    "answer": "The preview walks forward one minute at a time for 600,000 minutes, about 416 days. A 29 February schedule can be up to eight years away, and a yearly schedule more than a year out, so the list comes back empty and the page says so rather than guessing. The same minute-by-minute walk is why a 6-field expression with a non-zero seconds field still shows runs at :00 seconds."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
@@ -36,14 +40,14 @@ import BaseLayout from '@versal/ui/BaseLayout';
       "heading": "Time zones and the six-field variant",
       "body": [
         "The walk starts at the current local minute and steps forward one minute at a time, so every listed time is browser-local wall clock. Each row prints twice — through `toLocaleString()` and as a UTC instant — because a bare local timestamp tells you nothing about the offset a scheduler will really use. Across a DST change the two columns diverge: the UTC instants stay evenly spaced while the local labels jump, and a job pinned to 02:30 either runs once that night or not at all.",
-        "Toggling the seconds field simply prepends `0 `, so `0 2 * * *` becomes `0 0 2 * * *`. The seconds set is built and then never consulted: the next-run walk still advances a minute at a time, so every preview row lands on `:00` seconds regardless of what the first field says. `@reboot` maps to `0 0 0 1 1 0` here, and that is read as six fields — midnight on 1 January, annually — not as the boot-time trigger it means elsewhere."
+        "Toggling the seconds field simply prepends `0 `, so `0 2 * * *` becomes `0 0 2 * * *`. The seconds set is built and then never consulted: the next-run walk still advances a minute at a time, so every preview row lands on `:00` seconds regardless of what the first field says. `@reboot` is not a time, so it is shown as `0 0 0 1 1 *` — read as six fields, midnight on 1 January every year — and not as the boot-time trigger it means in a crontab."
       ]
     },
     {
       "heading": "Where cron implementations disagree",
       "body": [
-        "Field combination is where implementations diverge most, and this tool follows the Vixie rule: when day-of-month and day-of-week are both restricted the two are ORed, so `0 0 13 * 5` fires on the 13th and on every Friday. When only one of them is restricted the other acts as a filter, so `0 0 * * 5` is every Friday and `0 0 13 * *` is every 13th. Some schedulers intersect instead, which turns `0 0 13 * 5` into the much rarer \"13th that is also a Friday\" — check your runtime if that distinction matters.",
-        "Kubernetes CronJob controllers are stricter again: `.spec.schedule` takes five fields, rejects `@daily` and the other shorthands, and evaluates in the controller's own UTC, so a manifest built from a browser-local preview can fire at a different wall-clock hour than the one shown here. Seven-field input is truncated to the first five."
+        "Field combination is where implementations diverge most, and this tool follows the Vixie rule: when day-of-month and day-of-week are both restricted the two are ORed, so `0 0 13 * 5` fires on the 13th and on every Friday. A field that begins with `*` counts as unrestricted, so `0 0 */2 * 5` is ANDed instead — odd days that are also Fridays. When only one of them is restricted the other acts as a filter, so `0 0 * * 5` is every Friday and `0 0 13 * *` is every 13th. Some schedulers intersect unconditionally, which turns `0 0 13 * 5` into the much rarer \"13th that is also a Friday\" — check your runtime if that distinction matters.",
+        "Kubernetes CronJob controllers take the same five fields and the same macros except `@reboot`, treat `?` as `*`, and do not accept a leading seconds field. Schedules are read in the controller's own local time unless `.spec.timeZone` is set (stable since 1.27), and `TZ` or `CRON_TZ` inside `.spec.schedule` is rejected outright — so a manifest built from a browser-local preview can fire at a different wall-clock hour than the one shown here. Seven-field input is read as its first five fields."
       ]
     }
   ]}
@@ -87,7 +91,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
   </ul>
 
   <h2>How it works</h2>
-  <p class="text-muted">Type any crontab expression  — the parser expands each field into a set of integer values, then converts that set into human-readable English ("At 02:00 every day" / "Every 15 minutes between 09:00 and 17:00 on weekdays"). It then walks forward from now to list the next ten concrete dates and times the scheduler would fire. Kubernetes CronJobs use the same syntax plus an optional leading seconds field; toggle the switch to parse 6-field expressions.</p>
+  <p class="text-muted">Type any crontab expression  — the parser expands each field into a set of integer values, then converts that set into human-readable English ("At 02:00 every day" / "Every 15 minutes between 09:00 and 17:00 on weekdays"). It then walks forward from now to list the next ten concrete dates and times the scheduler would fire. Kubernetes CronJob schedules use the same five fields; the toggle adds an optional leading seconds field for Quartz-style 6-field input, where the preview still steps minute by minute.</p>
 </ToolPage>
 
 <style>
@@ -103,7 +107,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
   const PRESETS = {
     '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *',
     '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *',
-    '@hourly': '0 * * * *', '@reboot': '0 0 0 1 1 0'
+    '@hourly': '0 * * * *', '@reboot': '0 0 0 1 1 *'
   };
 
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -133,8 +137,12 @@ import BaseLayout from '@versal/ui/BaseLayout';
       let step = 1;
       if (p.includes('/')) {
         const slash = p.indexOf('/');
-        const s = parseInt(p.slice(slash + 1), 10);
-        if (!isNaN(s) && s >= 1) step = s;
+        const rawStep = p.slice(slash + 1).trim();
+        const s = parseInt(rawStep, 10);
+        // `*/0`, `*/abc` and `*/2x` used to fall back to step 1, which silently
+        // turned them into "every value". Treat the whole token as invalid.
+        if (!/^\d+$/.test(rawStep) || s < 1) return [];
+        step = s;
         p = p.slice(0, slash).trim();
       }
       let lo, hi;
@@ -165,12 +173,16 @@ import BaseLayout from '@versal/ui/BaseLayout';
     let seconds = [], minutes, hours, dom, month, dow;
     let offset = 0;
 
-    if (fields.length === 6) { hasSeconds = true; seconds = expandField(fields[0], 0, 59); offset = 1; }
+    // hasSeconds is per-parse state: without the reset a 5-field expression kept
+    // the "(6-field with seconds)" label after one 6-field parse.
+    hasSeconds = fields.length === 6;
+    if (hasSeconds) { seconds = expandField(fields[0], 0, 59); offset = 1; }
     minutes = expandField(fields[offset], 0, 59);
     hours = expandField(fields[offset+1], 0, 23);
     dom = expandField(fields[offset+2], 1, 31);
     month = expandField(fields[offset+3], 1, 12, MONTHS);
-    dow = expandField(fields[offset+4], 0, 6, DAYS);
+    // Vixie cron accepts 7 as a second spelling of Sunday; fold it onto 0.
+    dow = Array.from(new Set(expandField(fields[offset+4], 0, 7, DAYS).map(d => (d === 7 ? 0 : d)))).sort((a, b) => a - b);
 
     // A field that expands to nothing would silently never fire; report it
     // instead of showing an empty schedule.
@@ -178,16 +190,18 @@ import BaseLayout from '@versal/ui/BaseLayout';
     if (hours.length === 0) return { error: 'The hour field has no valid values (expected 0-23).' };
     if (dom.length === 0) return { error: 'The day-of-month field has no valid values (expected 1-31).' };
     if (month.length === 0) return { error: 'The month field has no valid values (1-12, or a month name such as jan).' };
-    if (dow.length === 0) return { error: 'The day-of-week field has no valid values (0-6, or a weekday name such as mon).' };
+    if (dow.length === 0) return { error: 'The day-of-week field has no valid values (0-7, 0 or 7 = Sunday, or a weekday name such as mon).' };
 
     // Vixie cron: when both day-of-month and day-of-week are restricted the
     // two are ORed, so `0 0 13 * 5` runs on the 13th *or* on any Friday.
-    // Only when one of them is `*` (or `?`) does the other act as a filter.
+    // A field is "starred" — and therefore unrestricted — when it begins with
+    // `*`, so `*/2` counts as starred too (Vixie's DOM_STAR/DOW_STAR test).
     // `?` is the Quartz spelling of "no specific value"; treat it as `*`.
     const domRaw = String(fields[offset+2] || '').trim();
     const dowRaw = String(fields[offset+4] || '').trim();
-    const domRestricted = domRaw !== '*' && domRaw !== '?';
-    const dowRestricted = dowRaw !== '*' && dowRaw !== '?';
+    const starred = (f) => f.startsWith('*') || f === '?';
+    const domRestricted = !starred(domRaw);
+    const dowRestricted = !starred(dowRaw);
 
     return { seconds, minutes, hours, dom, month, dow, hasSeconds, domRestricted, dowRestricted };
   }
@@ -197,8 +211,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
     const { minutes, hours, dom, month, dow, hasSeconds, domRestricted, dowRestricted } = parsed;
     let parts = [];
 
-    function describe(arr, unit, singular) {
-      if (arr.length === (unit === 'hour' ? 24 : unit === 'minute' ? 60 : unit === 'month' ? 12 : unit === 'dow' ? 7 : unit === 'dom' ? 31 : 60)) return null;
+    function describe(arr) {
       if (arr.length === 1) return `${arr[0]}`;
       if (arr.length <= 40) return arr.join(', ');
       // ranges
@@ -211,27 +224,32 @@ import BaseLayout from '@versal/ui/BaseLayout';
       return ranges.join(', ');
     }
 
-    // hour + minute
-    if (hours.length === 1 && minutes.length === 1) parts.push(`At ${hours[0].toString().padStart(2,'0')}:${minutes[0].toString().padStart(2,'0')}`);
-    else if (hours.length === 24) {
-      if (minutes.length === 60) parts.push('Every minute');
-      else parts.push(`At minute ${describe(minutes, 'minute', 'minute')} of every hour`);
+    // hour + minute. Each full range is handled explicitly: a full field used to
+    // come back from describe() as null and print "At minute null of hour 9".
+    if (hours.length === 24) {
+      parts.push(minutes.length === 60 ? 'Every minute' : `At minute ${describe(minutes)} of every hour`);
+    } else if (minutes.length === 60) {
+      parts.push(`Every minute of hour ${describe(hours)}`);
+    } else if (hours.length === 1 && minutes.length === 1) {
+      parts.push(`At ${hours[0].toString().padStart(2,'0')}:${minutes[0].toString().padStart(2,'0')}`);
     } else {
-      parts.push(`At minute ${describe(minutes,'minute','minute')} of hour ${describe(hours,'hour','hour')}`);
+      parts.push(`At minute ${describe(minutes)} of hour ${describe(hours)}`);
     }
 
     // Day-of-month and day-of-week: AND when only one is restricted, OR when
-    // both are (standard Vixie cron).
+    // both are (standard Vixie cron). A field that spells out its whole range
+    // (`1-31`, `0-6`, `0-7`) adds no phrase — previously it crashed describe()
+    // and, with it, the Parse click handler.
     let domPhrase = '', dowPhrase = '';
-    if (domRestricted) domPhrase = dom.length === 1 ? `on day ${dom[0]}` : `on days ${describe(dom,'dom','day')}`;
-    if (dowRestricted) dowPhrase = `on ${describe(dow,'dow','day').split(',').map(d=>DAYS[parseInt(d)]||d).join(', ')}`;
+    if (domRestricted && dom.length < 31) domPhrase = dom.length === 1 ? `on day ${dom[0]}` : `on days ${describe(dom)}`;
+    if (dowRestricted && dow.length < 7) dowPhrase = `on ${describe(dow).split(',').map(d => DAYS[parseInt(d, 10)] || d).join(', ')}`;
     if (domPhrase && dowPhrase) parts.push(`${domPhrase} or ${dowPhrase}`);
     else if (domPhrase) parts.push(domPhrase);
     else if (dowPhrase) parts.push(dowPhrase);
 
     if (month.length === 12) { /* any */ }
     else if (month.length === 1) parts.push(`in ${MONTHS[month[0]-1]}`);
-    else parts.push(`in ${describe(month,'month','month').split(',').map(m=>MONTHS[parseInt(m)-1]||m).join(', ')}`);
+    else parts.push(`in ${describe(month).split(',').map(m=>MONTHS[parseInt(m,10)-1]||m).join(', ')}`);
 
     if (hasSeconds) parts.unshift('(6-field with seconds)');
 
@@ -239,8 +257,8 @@ import BaseLayout from '@versal/ui/BaseLayout';
   }
 
   // Day matching follows Vixie cron: if both day-of-month and day-of-week are
-  // restricted the job runs when EITHER matches; if only one is restricted the
-  // other is `*`, which always matches, so the pair reduces to that one field.
+  // restricted the job runs when EITHER matches; if either field is starred the
+  // two must both match (the starred one always does).
   function dayMatches(parsed, d) {
     const domOk = parsed.dom.includes(d.getDate());
     const dowOk = parsed.dow.includes(d.getDay());
@@ -251,7 +269,10 @@ import BaseLayout from '@versal/ui/BaseLayout';
   function nextRuns(parsed, count = 10) {
     const runs = [];
     let d = new Date(); d.setSeconds(0, 0);
-    const max = 100000;
+    // One minute at a time for ~416 days. Anything rarer (29 February, an annual
+    // job more than a year out) yields an empty list, which the caller reports
+    // together with the window that was actually scanned.
+    const max = 600000;
     for (let i = 0; runs.length < count && i < max; i++) {
       d.setMinutes(d.getMinutes() + 1);
       if (!parsed.month.includes(d.getMonth() + 1)) continue;
@@ -272,7 +293,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
     }
     $('explain').textContent = explain(parsed);
     const runs = nextRuns(parsed, 10);
-    if (runs.length === 0) { $('nextRuns').textContent = 'No runs found in the next million minutes  — check your expression.'; return; }
+    if (runs.length === 0) { $('nextRuns').textContent = 'No runs found within the next 600,000 minutes (about 416 days)  — the schedule may be rarer than that (29 February, for example), or it may never match.'; return; }
     $('nextRuns').innerHTML = runs.map(r =>
       `<div>${r.toLocaleString()}</div><div class="text-dim" style="text-align:right;">${r.toISOString()}</div>`
     ).join('');
