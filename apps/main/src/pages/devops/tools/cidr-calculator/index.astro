@@ -1,16 +1,20 @@
 ---
 import ToolPage from '@versal/ui/ToolPage.astro';
 
-const title = "CIDR / Subnet Calculator";
-const description = "Calculate network address, broadcast, host ranges, masks, and address counts for any CIDR block. Runs entirely in your browser.";
+const title = "CIDR / Subnet Calculator — IPv4 Network, Hosts and Masks";
+const description = "Work out the network address, broadcast address, usable host range, subnet and wildcard masks, and host count for any IPv4 CIDR block. Runs entirely in your browser.";
 const faqs = [
   {
-    "question": "How do I calculate CIDR subnets?",
-    "answer": "Enter a CIDR notation (e.g. 192.168.1.0/24) and the tool calculates the network address, broadcast address, usable host range, total hosts, and subnet mask \u2014 for both IPv4 and IPv6."
+    "question": "How do I get the network address and host range from a CIDR block?",
+    "answer": "Enter an IPv4 address with its prefix, such as 192.168.1.37/24, and press Calculate. The tool masks the host bits to get the network address, sets them to get the broadcast address, and lists the first and last usable host, subnet mask, wildcard mask, total addresses and usable host count. A bare IPv4 address is treated as /32."
   },
   {
-    "question": "Can I supernet or subnet a network?",
-    "answer": "Yes. Given a CIDR block, the tool can show all subnets at a given prefix length, or aggregate multiple CIDR blocks into the smallest possible supernet that contains them all."
+    "question": "Does this calculator support IPv6 or supernetting?",
+    "answer": "No. It handles IPv4 only and one block at a time: an IPv6 address is rejected with an error, and there is no subnet list or supernet aggregation across several blocks. It also does not test whether two blocks overlap — compare their first and last addresses for that. For a /26, 64 addresses minus the network and broadcast give 62 usable; merging adjacent blocks has to be done with prefix arithmetic by hand."
+  },
+  {
+    "question": "How many usable hosts are in a /26?",
+    "answer": "A /26 holds 64 addresses, of which 62 are usable: the first address (network) and the last (broadcast) are reserved. The same formula, 2^(32 - prefix) - 2, gives /24 = 254 and /27 = 30. Only /31 and /32 are exceptions: a /31 has 2 usable addresses for point-to-point links (RFC 3021) and a /32 has 1."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
@@ -35,8 +39,15 @@ import BaseLayout from '@versal/ui/BaseLayout';
         [
           "Common mistakes",
           [
-            "A host address inside the range is not the same as the network address. Configuring a gateway to 192.168.1.37/24 works at the OS level but the stated network should be the network address; some systems reject the difference.",
-            "Overlapping blocks are the usual cause of a routing conflict. Check the broadcast address of each range — two ranges whose broadcast addresses overlap cannot both be valid."
+            "A host address inside the range is not the same as the network address. Configuring an interface to 192.168.1.37/24 is valid and means \"this host in the 192.168.1.0/24 block\", but a route or firewall rule should name the network address itself — some systems silently mask the host bits, others reject the entry.",
+            "Overlapping blocks are the usual cause of a routing conflict. A block's network address is not enough to spot that: check whether one block's first address falls between the other block's first and last address. Two blocks that overlap cannot both be configured on the same link."
+          ]
+        ],
+        [
+          "IPv4 only, one block at a time",
+          [
+            "This calculator converts IPv4 addresses to a 32-bit number and a prefix of 0 to 32. IPv6 input is rejected, not guessed, because IPv6 prefixes go up to /128 and have no broadcast address.",
+            "It also evaluates one block per calculation: it does not list subnets of a block, merge several blocks into a supernet, or check overlap between blocks. Those answers follow from the prefix arithmetic described above and can be checked by typing the resulting network address back in."
           ]
         ]
       ]}
@@ -49,7 +60,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
       <button class="primary" id="calc">Calculate</button>
       <button class="ghost" id="sample">Load sample</button>
     </div>
-    <div class="text-dim mt-1" style="font-size:.85rem;">Accepts <code>IP/prefix</code> (e.g. <code>10.0.0.5/16</code>) or just an IP (defaults to /32).</div>
+    <div class="text-dim mt-1" style="font-size:.85rem;">Accepts IPv4 <code>IP/prefix</code> (e.g. <code>10.0.0.5/16</code>) or a bare IPv4 address (defaults to /32). IPv6 is not supported.</div>
   </section>
 
   <section class="card mt-2" id="out-section" style="display:none;">
@@ -64,15 +75,16 @@ import BaseLayout from '@versal/ui/BaseLayout';
 
   <h2>How it works</h2>
   <ul>
-    <li>The address is converted to a 32-bit integer; the prefix length selects how many leading bits form the network part.</li>
+    <li>The IPv4 address is converted to an unsigned 32-bit integer; the prefix length selects how many leading bits form the network part.</li>
     <li><strong>Network address</strong> zeroes the host bits; <strong>broadcast</strong> sets them all to 1.</li>
-    <li><strong>Usable hosts</strong> is total addresses minus network and broadcast (unless the block is <code>/31</code> or <code>/32</code>, which have no broadcast).</li>
+    <li><strong>Usable hosts</strong> is total addresses minus network and broadcast, except for <code>/31</code> (2 usable, RFC 3021) and <code>/32</code> (1 usable), where both kept addresses count as hosts.</li>
     <li>The wildcard mask is the bitwise inverse of the subnet mask.</li>
+    <li>Input is validated strictly: four decimal octets 0–255 and a whole-number prefix 0–32. A bare address means <code>/32</code>; IPv6 and trailing junk are rejected rather than guessed.</li>
   </ul>
 
   <h2>About CIDR / Subnet Calculator</h2>
   <p class="text-muted">CIDR (Classless Inter-Domain Routing) describes networks as <code>IP/prefix</code>, where the prefix is the number of leading 1-bits in the subnet mask. <code>/24</code> means 24 network bits and 8 host bits  — 256 addresses. Knowing the network address, broadcast address, and usable host range is the first step in any IP planning task: assigning static addresses, sizing VPC/VNet subnets in AWS, Azure, or GCP, writing firewall rules, or debugging why two services cannot reach each other.</p>
-  <p class="text-muted">Remember that network and broadcast addresses are reserved in normal subnets, so a <code>/24</code> has 254 usable hosts, not 256. Point-to-point links often use <code>/31</code> (2 addresses, no broadcast) or <code>/30</code> (4 addresses, 2 usable). RFC 1918 private ranges (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>) are what most internal networks use  — this tool helps you carve them correctly.</p>
+  <p class="text-muted">Remember that network and broadcast addresses are reserved in normal subnets, so a <code>/24</code> has 254 usable hosts, not 256. Point-to-point links use <code>/31</code> (2 usable, RFC 3021) or <code>/30</code> (4 addresses, 2 usable). RFC 1918 private ranges (<code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>) are what most internal networks use  — this tool helps you carve them correctly.</p>
 </ToolPage>
 
 <style>
@@ -93,8 +105,9 @@ import BaseLayout from '@versal/ui/BaseLayout';
     if (parts.length !== 4) throw new Error('Invalid IPv4 address.');
     let v = 0;
     for (const p of parts) {
+      if (!/^\d{1,3}$/.test(p)) throw new Error(`Invalid octet "${p}".`);
       const n = parseInt(p, 10);
-      if (isNaN(n) || n < 0 || n > 255) throw new Error(`Invalid octet "${p}".`);
+      if (n > 255) throw new Error(`Invalid octet "${p}".`);
       v = (v << 8) | n;
     }
     return v >>> 0;
@@ -115,12 +128,14 @@ import BaseLayout from '@versal/ui/BaseLayout';
     $('err-section').style.display = 'none';
     if (!raw) { showToast('Enter an IP or CIDR first.'); return; }
     try {
-      const parts = raw.split('/');
+      if (raw.includes(':')) throw new Error('IPv6 is not supported — enter an IPv4 address such as 10.0.0.0/24.');
+      const parts = raw.split('/').map(s => s.trim());
       const ip = ipToInt(parts[0]);
       let prefix = 32;
       if (parts.length === 2) {
+        if (!/^\d{1,2}$/.test(parts[1])) throw new Error('Prefix must be a whole number between 0 and 32.');
         prefix = parseInt(parts[1], 10);
-        if (isNaN(prefix) || prefix < 0 || prefix > 32) throw new Error('Prefix must be between 0 and 32.');
+        if (prefix > 32) throw new Error('Prefix must be between 0 and 32.');
       } else if (parts.length > 2) {
         throw new Error('Use IP/prefix format, e.g. 192.168.1.0/24');
       }
