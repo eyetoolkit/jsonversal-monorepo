@@ -6,11 +6,15 @@ const description = "Parse a curl command and generate browser or Node fetch() c
 const faqs = [
   {
     "question": "How do I convert curl to JavaScript fetch?",
-    "answer": "Paste a curl command into the input and click Convert. The tool parses the URL, method, headers, and body, then outputs an equivalent JavaScript fetch() call. Both async/await and Promise.then() styles are available."
+    "answer": "Paste a curl command into the input and click Convert. The tool parses the URL, method, headers, cookies, basic auth and body, then emits an async/await fetch() call ending with await response.json() and console.log(data). There is no Promise.then() style option — the output is always async/await."
   },
   {
-    "question": "Does it handle authentication headers?",
-    "answer": "Yes. Basic auth, Bearer tokens, API keys in headers, and custom headers are all preserved in the generated fetch code. Form data and JSON bodies are handled appropriately."
+    "question": "Does it handle authentication headers and POST bodies?",
+    "answer": "Basic auth (-u user:pass) becomes an Authorization: Basic <base64> header computed from the UTF-8 credential, and is skipped if you already supplied an Authorization header. Bearer tokens, API keys and other -H headers are copied verbatim with their casing preserved. A -d payload that parses as JSON is re-serialised with JSON.stringify and gets Content-Type: application/json only if you did not set one; -d without -X implies POST, as curl does. Form-encoded -d 'a=1&b=2' is emitted as a plain string with no content type, and -F/--form multipart uploads are not supported."
+  },
+  {
+    "question": "Why does the generated fetch() fail in a browser or on a cross-origin request?",
+    "answer": "Browsers forbid scripts from setting User-Agent and Cookie, so -A is skipped and any emitted Cookie header is ignored in a page; cross-origin requests also drop credentials unless you add credentials: 'include' and the server allows it. Nothing in the output bypasses CORS, sets a timeout, wraps the promise in try/catch, or checks the response status before calling response.json() (which throws on a 204 or an HTML error page). In Node 18 and later the same code runs without CORS enforcement or forbidden-header filtering, so it behaves much closer to the original curl command."
   }
 ];
 import ToolNav from '@versal/ui/ToolNav.astro';
@@ -28,14 +32,14 @@ import BaseLayout from '@versal/ui/BaseLayout';
     {
       "heading": "What the generated call actually contains",
       "body": [
-        "Output is a bare `fetch(url)` when the parsed command has no method, headers or body, and an options object otherwise. The body appears only when `-d` or a variant was present, and only when it parses as JSON after trimming — the payload is re-serialised through `JSON.stringify`, so key order and number formatting come from a JSON round trip rather than from your text. A `Content-Type: application/json` header is added only when you supplied none, and the output carries a comment marking that the tool made that decision.",
+        "Output is a bare `fetch(url)` when the parsed command has no method, headers or body, and an options object otherwise. The method comes from `-X` / `--request`, or defaults to `POST` when `-d` (or a `--data-*` variant) is present and `GET` otherwise — matching curl's own default. Repeated `-d` options are joined with `&`. The body appears only when data was present, and is passed through `JSON.stringify` when it parses as JSON after trimming, so key order and number formatting come from a JSON round trip rather than from your text; otherwise it is emitted as a quoted string. A `Content-Type: application/json` header is added only when the payload parses as JSON and you supplied no content type, and the output carries a comment marking that decision.",
         "Authentication and cookies are folded in. `-u user:pass` becomes an `Authorization: Basic <base64>` header computed from the UTF-8 bytes of the credential, and it is skipped when an `Authorization` header already exists so an explicit bearer token is never overwritten. A `-b` cookie string is appended to an existing `Cookie` header or added as a new one, and header casing is preserved exactly as typed rather than normalized."
       ]
     },
     {
-      "heading": "Two headers in the output are forbidden to browsers",
+      "heading": "Forbidden headers, cookies and credentials",
       "body": [
-        "The Fetch specification designates certain names as forbidden header names, and the browser strips them from the request before it leaves. `User-Agent` is the important one: curl's `-A` has no client-side equivalent in a page, because a script cannot set it and the browser replaces it with its own value. `Cookie` is on the same list — setting it from `fetch` is ignored, which means the merged `Cookie` header in generated code is effectively documentation of what curl would have sent, not something a page can actually deliver.",
+        "The Fetch specification designates certain names as forbidden header names, and the browser strips them from the request before it leaves. curl's `-A` / `--user-agent` is skipped entirely because a script cannot set `User-Agent` and the browser substitutes its own value. `Cookie` is on the same forbidden list — setting it from `fetch` is ignored, which means the merged `Cookie` header in generated code (from `-b` or `-H 'Cookie: ...'`) effectively documents what curl would have sent, not something a page can actually deliver.",
         "Credentials are governed separately. `credentials` defaults to `same-origin`, so a cross-origin request drops cookies and any `Authorization`-derived session silently, and you need `credentials: 'include'` plus a matching `Access-Control-Allow-Credentials` header and a specific origin rather than a wildcard. That option is not emitted, so treat the generated call as same-origin unless you add it yourself."
       ]
     },
@@ -43,7 +47,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
       "heading": "CORS, timeouts and status handling are left to you",
       "body": [
         "Nothing in the output can bypass CORS, and a preflight is triggered by the request itself: a `POST` with `Content-Type: application/json` is not a simple request, so the browser sends an `OPTIONS` probe first and the server must answer it with the right `Access-Control-Allow-*` headers. The generated code also has no `try`/`catch` around the promise, so a rejected fetch surfaces as an unhandled rejection.",
-        "Three gaps matter when the source command was more careful than fetch. There is no timeout — fetch has no timeout option, so a hung request hangs, and curl's `--max-time` needs an `AbortSignal.timeout()` or a manual `AbortController` to be equivalent. A form-encoded `-d 'a=1&b=2'` is emitted as a plain string body with no content type, where curl sends `application/x-www-form-urlencoded`. And the tail calls `response.json()` unconditionally, which throws on a 204 or an HTML error page where curl would print whatever body arrived. In Node 18 and later the same code runs without CORS enforcement or forbidden-header filtering, so it behaves considerably closer to the original command than it does in a page."
+        "Three gaps matter when the source command was more careful than fetch. There is no timeout — fetch has no timeout option, so a hung request hangs, and curl's `--max-time` needs an `AbortSignal.timeout()` or a manual `AbortController` to be equivalent. A form-encoded `-d 'a=1&b=2'` is emitted as a plain string body with no content type, where curl sends `application/x-www-form-urlencoded`; `--data-urlencode` is likewise treated as literal `-d` text rather than being URL-encoded, and `-F` / `--form` multipart uploads are skipped. And the tail calls `response.json()` unconditionally, which throws on a 204 or an HTML error page where curl would print whatever body arrived. In Node 18 and later the same code runs without CORS enforcement or forbidden-header filtering, so it behaves considerably closer to the original command than it does in a page."
       ]
     }
   ]}
@@ -72,8 +76,8 @@ import BaseLayout from '@versal/ui/BaseLayout';
   <h2>How it works</h2>
   <ul>
     <li>Tokenizes the command, respecting single and double quotes</li>
-    <li>Extracts the URL, method, headers, data payload, cookies and basic-auth user</li>
-    <li>Skips silent and common flags such as <code>-s</code>, <code>-S</code>, <code>-L</code>, <code>--compressed</code> and <code>-k</code></li>
+    <li>Extracts the URL, method, headers, data payload, cookies and basic-auth user; <code>-d</code> without <code>-X</code> implies <code>POST</code></li>
+    <li>Skips silent and common flags such as <code>-s</code>, <code>-S</code>, <code>-L</code>, <code>--compressed</code> and <code>-k</code>, along with the arguments of value-taking flags like <code>--max-time</code> and <code>-A</code> so they are never mistaken for the URL</li>
     <li>Emits an <code>async/await</code> <code>fetch()</code> call with headers and an optional JSON body</li>
   </ul>
 
@@ -132,9 +136,21 @@ import BaseLayout from '@versal/ui/BaseLayout';
     return btoa(bin);
   }
 
+  // Flags whose separate argument must be consumed with the flag. Without
+  // this, `curl --max-time 10 https://...` or `-A "..." https://...` would
+  // mistake the flag's argument for the URL.
+  const VALUE_FLAGS = new Set([
+    '-m', '--max-time', '--connect-timeout', '--retry', '--retry-delay',
+    '--retry-max-time', '--limit-rate', '--cacert', '--cert', '--key',
+    '--proxy', '-x', '--resolve', '--interface', '-o', '--output',
+    '-c', '--cookie-jar', '-A', '--user-agent', '-e', '--referer',
+    '-F', '--form', '--form-string'
+  ]);
+
   function parseCurl(tokens) {
     const headers = [];
-    let url = null, method = null, data = null, cookie = null, user = null;
+    const dataParts = [];
+    let url = null, method = null, cookie = null, user = null;
     let i = 0;
     while (i < tokens.length) {
       const t = tokens[i];
@@ -147,16 +163,18 @@ import BaseLayout from '@versal/ui/BaseLayout';
         i += 2; continue;
       }
       if (t === '-d' || t === '--data' || t === '--data-raw' || t === '--data-ascii' || t === '--data-binary' || t === '--data-urlencode') {
-        data = tokens[i + 1] || '';
+        dataParts.push(tokens[i + 1] || '');
         i += 2; continue;
       }
       if (t === '-b' || t === '--cookie') { cookie = tokens[i + 1] || ''; i += 2; continue; }
       if (t === '-u' || t === '--user') { user = tokens[i + 1] || ''; i += 2; continue; }
+      if (t === '--url') { if (!url) url = tokens[i + 1] || null; i += 2; continue; }
+      if (VALUE_FLAGS.has(t)) { i += 2; continue; }
       if (t.startsWith('-')) { i++; continue; }
       if (!url) { url = t; }
       i++;
     }
-    return { url, method, data, cookie, user, headers };
+    return { url, method, data: dataParts.length ? dataParts.join('&') : null, cookie, user, headers };
   }
 
   function convert(cmd) {
@@ -203,7 +221,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
       }
     }
 
-    const method = p.method || 'GET';
+    const method = p.method || (p.data !== null ? 'POST' : 'GET');
     const hasOptions = method !== 'GET' || headers.length > 0 || body !== null;
     let out = '';
     if (!hasOptions) {
@@ -217,7 +235,7 @@ import BaseLayout from '@versal/ui/BaseLayout';
         out += '  },\n';
       }
       if (body !== null) {
-        if (addedJsonType) out += '  // payload starts with {  — serialized as JSON, Content-Type added\n';
+        if (addedJsonType) out += '  // payload parses as JSON — serialized and Content-Type added\n';
         out += '  body: ' + body + ',\n';
       }
       out += '});\n';
