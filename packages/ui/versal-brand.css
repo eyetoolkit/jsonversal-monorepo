@@ -281,6 +281,27 @@ dialog.v-search-modal::backdrop{background:rgba(8,9,13,.55);backdrop-filter:blur
 .v-search-modal__empty{padding:28px 16px;text-align:center;color:var(--v-mute);font-size:var(--v-fs-sm)}
 .v-search-modal__foot{padding:10px 16px;border-top:1px solid var(--v-line);font-size:var(--v-fs-xs);color:var(--v-hush);display:flex;gap:14px;flex-wrap:wrap}
 
+/* ---------- v5 P4: tool-page privacy strip + duo layout + related cards ---------- */
+.v-privacy{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0 6px;font-size:var(--v-fs-sm);color:var(--v-mute)}
+.v-privacy__item{display:inline-flex;align-items:center;gap:7px;font-weight:500}
+.v-privacy__dot{width:6px;height:6px;border-radius:50%;background:var(--v-ok);flex-shrink:0}
+@media (max-width:720px){.v-privacy{gap:6px 14px;font-size:var(--v-fs-xs)}}
+@media (min-width:1100px){
+  .about-duo{display:grid;grid-template-columns:215px minmax(0,1fr);gap:40px;align-items:start}
+  .about-duo>.toc{position:sticky;top:84px;margin:0;align-self:start}
+  .about-duo>.toc ul{flex-direction:column;flex-wrap:nowrap;gap:2px}
+  .about-duo>.toc a{display:block;padding:5px 8px;border-radius:6px}
+  .about-duo>.toc a:hover{background:var(--v-fog);text-decoration:none}
+}
+.v-related{margin:36px 0 8px}
+.v-related .h2-card{margin-bottom:0}
+.v-related__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:14px}
+.v-related__card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--v-line-strong);border-radius:var(--v-r-md);background:var(--v-paper);text-decoration:none;transition:border-color var(--v-t-fast) var(--v-ease),box-shadow var(--v-t-fast) var(--v-ease),transform var(--v-t-fast) var(--v-ease)}
+.v-related__card:hover{border-color:var(--v-accent);box-shadow:var(--v-sh-sm);transform:translateY(-2px)}
+.v-related__title{font-weight:600;font-size:var(--v-fs-base);color:var(--v-ink)}
+.v-related__reason{font-size:var(--v-fs-sm);color:var(--v-mute)}
+.v-related__cta{margin-top:auto;padding-top:4px;font-size:var(--v-fs-xs);font-weight:600;color:var(--v-accent-ink)}
+
 /* ---------- CTA strip (next action, one thing at a time) ---------- */
 .v-cta{margin:80px 0;padding:48px;background:var(--v-accent-grad);border-radius:var(--v-r-xl);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .v-cta h3{font-size:var(--v-fs-2xl);font-weight:700;margin:0;letter-spacing:-.02em}
