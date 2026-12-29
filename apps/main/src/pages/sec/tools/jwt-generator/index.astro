@@ -2,19 +2,29 @@
 import ToolPage from '@versal/ui/ToolPage.astro';
 
 const title = "JWT Generator & Signer";
-const description = "Build and sign JWTs with HS256/384/512 in your browser. Edit header and payload, supply a secret, and get a ready-to-use token. Nothing uploaded.";
+const description = "Sign JWTs with HS256, HS384 or HS512 in your browser via Web Crypto HMAC. Exact base64url signing, local-only secret, verified test vectors.";
 const faqs = [
   {
-    "question": "How do I create a JWT token?",
-    "answer": "Enter the header and payload as JSON objects, paste your secret key, and click Generate. The tool constructs the JWT, base64url-encodes the header and payload, and computes the HMAC signature using the specified algorithm (HS256, HS384, or HS512)."
+    "question": "Exactly what bytes does this JWT signer hash?",
+    "answer": "It trims leading and trailing whitespace from the header and payload textareas, base64url-encodes each UTF-8 string without re-serialising JSON, joins them with a single dot, and runs HMAC-SHA256, HMAC-SHA384 or HMAC-SHA512 (selected by header.alg) over that ASCII signing input using your UTF-8 secret. Inner spacing, indentation and key order are preserved. Leading and trailing whitespace is removed by trim(), and the final signature segment has = padding stripped."
   },
   {
-    "question": "Can I sign with RSA or ECDSA?",
-    "answer": "No. This tool only supports HMAC algorithms (HS256, HS384, HS512) which use a shared secret key. RSA and ECDSA require asymmetric key pairs and are not supported. For RSA-signed tokens, use a server-side JWT library instead."
+    "question": "Why does editing or clicking Insert exp invalidate my token?",
+    "answer": "A JWT signature covers the exact base64url characters of the header and payload. Insert now and Insert exp rewrite the payload with JSON.stringify(value, null, 2), which changes indentation and therefore the signed bytes. They do not re-sign automatically, and the tool shows a warning when inputs differ from the last signed text. Click Sign JWT again after any edit."
+  },
+  {
+    "question": "Can I sign with RS256, ES256 or alg none?",
+    "answer": "No. The signer enforces a strict whitelist of HS256, HS384 and HS512, which are symmetric HMAC algorithms. RS256 and ES256 require an asymmetric private key and Web Crypto algorithm parameters this page does not implement, and alg none is deliberately rejected. Verifiers you build against should also pin the expected algorithm instead of trusting header.alg."
+  },
+  {
+    "question": "What secret length should an HMAC JWT use?",
+    "answer": "RFC 7518 section 3.2 requires the HMAC key to be at least as long as the hash output: 32 bytes for HS256, 48 bytes for HS384 and 64 bytes for HS512. The tool accepts any non-empty secret so standard test vectors still work, and displays a short-key note when the UTF-8 secret is below that size. HMAC verification is fast enough for offline dictionary attacks, so avoid human passwords as production keys."
+  },
+  {
+    "question": "Does signing check that the claims are valid or safe?",
+    "answer": "No. The signer checks only that header and payload parse as JSON objects and that the algorithm and secret pass basic checks; it will sign an expired exp or a missing sub without complaint. Signing also does not encrypt claims: anyone can base64url-decode them. Paste the output into the JWT decoder at /sec/tools/jwt-decoder/ to inspect claims, and validate exp, nbf, aud and iss in your server library."
   }
 ];
-import ToolNav from '@versal/ui/ToolNav.astro';
-import BaseLayout from '@versal/ui/BaseLayout';
 ---
 
 <ToolPage
@@ -28,22 +38,22 @@ import BaseLayout from '@versal/ui/BaseLayout';
     {
       "heading": "What is actually signed",
       "body": [
-        "The signature covers the ASCII bytes of `base64url(header) + \".\" + base64url(payload)`, keyed with your secret through HMAC-SHA2. This tool signs the raw JSON text from the textareas verbatim — it does not re-serialise — so the exact whitespace, indentation and key order you typed become part of the signed message. Reformatting the JSON after signing invalidates the token even though nothing semantically changed.",
-        "base64url drops `=` padding and maps `+` to `-` and `/` to `_`, which is what lets a JWT survive a query string, a cookie or an Authorization header unmangled. The algorithm is read from `header.alg` in your input and validated against a whitelist of HS256, HS384 and HS512. That whitelist is the defence against `alg: none` and against algorithm-confusion downgrades — never remove it."
+        "The HMAC is computed over the ASCII string base64url(header) + \".\" + base64url(payload), using your secret encoded as UTF-8 bytes. Before encoding, the page applies JavaScript trim() to each textarea, so leading and trailing whitespace is stripped while inner indentation, spaces and key order are preserved verbatim. The JSON is never re-serialised on signing: two payloads with identical meaning but different spacing produce different tokens.",
+        "Base64url replaces + with - and / with _ and drops trailing = characters, keeping the token safe in URLs, cookies and Authorization headers. The algorithm comes from the parsed header's alg field and is restricted to HS256, HS384 and HS512. Both header and payload must parse to a non-null JSON object (not null, an array or a number); anything else is rejected before a signature is produced."
       ]
     },
     {
-      "heading": "What HS256 commits you to",
+      "heading": "What HMAC signing commits you to",
       "body": [
-        "HMAC-signed tokens are symmetric: the same secret issues and verifies, so every party that needs to validate a token must also be able to mint one. That is fine inside a single trust boundary — your API plus your own backend services — and structurally wrong the moment a third party must verify without being able to issue, such as a partner integration or a public API consumed by many clients. Those cases need RS256 or ES256, which this tool does not implement.",
-        "Header and payload are base64url, not encrypted. Anyone holding the token can read every claim with no key at all, so keep passwords, tokens and personal data out of both. Short lifetimes matter more than signing strength in practice: the `Insert exp` button sets `exp` to now plus 3600 seconds, a sensible ceiling for a short-lived access token and far too generous for a refresh token."
+        "HMAC tokens are symmetric: whoever holds the secret can both issue and verify tokens. Inside one trust boundary — your own services — that is simple and fast. Across trust boundaries, such as a partner or public client verifying tokens, sharing an HMAC secret also grants minting power, so asymmetric algorithms like RS256 or ES256 (issued server-side) are the right tool.",
+        "Header and payload are only base64url-encoded, never encrypted. Anyone holding the token can read every claim offline, so never put passwords, raw session secrets or unnecessary personal data into claims. Keep exp lifetimes short and verify exp, nbf, aud and iss on the server regardless of what this local signer produces."
       ]
     },
     {
       "heading": "Sharp edges in the workflow",
       "body": [
-        "The two timestamp buttons re-serialise your payload through `JSON.stringify` with two-space indentation. That changes the signed bytes, so a signature produced before you clicked `Insert exp` no longer matches the payload sitting in the textarea — always sign again after editing. This is the single most common way to end up with a token that verifies nowhere.",
-        "The page signs whatever header you hand it, including `kid`, `jku` or `x5u`. A verifier that fetches key material referenced by an untrusted token header is exposed to SSRF and key substitution, so never take the expected algorithm or key location from the token you are verifying. Finally, this tool builds tokens but validates nothing — it will happily sign a token whose `exp` is in the past, so run the output through the JWT decoder to confirm the claims before you trust it."
+        "Insert now and Insert exp update iat or exp (now plus 3600 seconds) and reformat the payload with two-space JSON.stringify indentation. That changes the signed bytes and does not auto-sign; if a token was already generated, a stale-output warning appears until you click Sign JWT again.",
+        "This page signs whatever header claims you provide, including kid, jku or x5u. A verifier that trusts untrusted key-location headers can be tricked into SSRF or attacker-chosen key lookup. The signer also flags HMAC secrets shorter than RFC 7518's minimum (32/48/64 bytes) in a non-blocking note, and lets you inspect any result with the local JWT decoder linked below."
       ]
     }
   ]}
@@ -51,27 +61,30 @@ import BaseLayout from '@versal/ui/BaseLayout';
 
   <section class="card mt-2">
     <h2 class="h2-card">Header</h2>
-    <label for="header" class="sr-only">Header</label>
-    <textarea id="header" aria-label="Header" spellcheck="false">&#123;"alg": "HS256", "typ": "JWT"&#125;</textarea>
-    <label class="text-muted mt-2" for="payload">Payload</label>
-    <label for="payload" class="sr-only">Header</label>
-    <textarea id="payload" spellcheck="false">&#123;&quot;sub&quot;: &quot;1234567890&quot;, &quot;name&quot;: &quot;Alice&quot;, &quot;iat&quot;: 1788800000, &quot;exp&quot;: 1810000000&#125;</textarea>
-    <label class="text-muted mt-2" for="secret">Secret (never stored or transmitted)</label>
-    <label for="secret" class="sr-only">Secret key</label> <input id="secret" type="password" placeholder="your-hmac-secret" autocomplete="off" />
+    <label for="header" class="sr-only">JWT header JSON</label>
+    <textarea id="header" spellcheck="false">&#123;"alg": "HS256", "typ": "JWT"&#125;</textarea>
+    <label class="text-muted mt-2" for="payload">Payload (JSON claims object)</label>
+    <textarea id="payload" aria-label="Payload" spellcheck="false">&#123;&quot;sub&quot;: &quot;1234567890&quot;, &quot;name&quot;: &quot;Alice&quot;, &quot;iat&quot;: 1788800000, &quot;exp&quot;: 1810000000&#125;</textarea>
+    <label class="text-muted mt-2" for="secret">Secret (UTF-8, never stored or transmitted)</label>
+    <input id="secret" type="password" placeholder="your-hmac-secret" autocomplete="off" />
     <div class="row mt-2">
-      <button class="primary" id="sign">Sign JWT</button>
-      <button class="ghost" id="now">Insert now</button>
-      <button class="ghost" id="exp">Insert exp (now + 1h)</button>
+      <button class="primary" id="sign" type="button">Sign JWT</button>
+      <button class="ghost" id="now" type="button">Insert now</button>
+      <button class="ghost" id="exp" type="button">Insert exp (now + 1h)</button>
+      <button class="ghost" id="load-vector" type="button">Load test vector</button>
     </div>
+    <p class="text-dim mt-2" style="font-size:.85rem;">Signs base64url(trimmed header text) + &quot;.&quot; + base64url(trimmed payload text). Inner JSON whitespace is part of the signature; after editing, click Sign JWT again.</p>
   </section>
 
   <section class="card mt-2" id="out-section" style="display:none;">
     <div class="row" style="margin-bottom:12px;">
       <h2 class="h2-flat">Signed JWT</h2>
-      <button class="ghost" id="copy">Copy</button>
+      <button class="ghost" id="copy" type="button">Copy</button>
     </div>
     <pre id="output" class="mt-1">—</pre>
     <div class="text-dim mt-2" id="parts" style="font-size:.85rem;"></div>
+    <div class="key-warn mt-2" id="keywarn" style="display:none;font-size:.85rem;"></div>
+    <div class="text-muted mt-2" id="stale" style="display:none;font-size:.85rem;">Input edited after signing — click Sign JWT again; the token above was computed from the previous text.</div>
   </section>
 
   <section class="card mt-2" id="err-section" style="display:none;">
@@ -81,15 +94,15 @@ import BaseLayout from '@versal/ui/BaseLayout';
 
   <h2>How it works</h2>
   <ul>
-    <li>The header and payload are encoded as Base64URL, then concatenated as <code>header.payload</code>.</li>
-    <li>The signature is an HMAC-SHA2 over that string, keyed with your secret, per RFC 7519 / RFC 7515.</li>
-    <li>Signing runs in your browser with <code>crypto.subtle</code>  — the secret is never sent anywhere.</li>
-    <li><strong>Insert now</strong> / <strong>Insert exp</strong> fill common <code>iat</code> / <code>exp</code> timestamps for testing.</li>
+    <li>Header and payload text are trimmed at the outer edges only, then base64url-encoded from their UTF-8 bytes and joined as <code>header.payload</code>.</li>
+    <li>The signature is HMAC-SHA256, HMAC-SHA384 or HMAC-SHA512 over those ASCII signing-input bytes, keyed with your UTF-8 secret (RFC 7515 / RFC 7518).</li>
+    <li>Signing runs locally via <code>crypto.subtle</code>: nothing — including your secret — is sent to a server.</li>
+    <li><strong>Insert now</strong> and <strong>Insert exp</strong> set <code>iat</code> / <code>exp</code> (now + 3600s) and reformat JSON without re-signing. <strong>Load test vector</strong> fills the deterministic HS256 vector documented below so you can verify the signer byte for byte.</li>
   </ul>
 
-  <h2>About JWT Generator & Signer</h2>
-  <p class="text-muted">JWTs are compact, URL-safe tokens used for authentication and authorization  — typically a header declaring the algorithm, a payload of claims, and a signature that proves the token was issued by whoever holds the secret. HMAC-signed (HS*) tokens are symmetric: the same secret both signs and verifies, so it must live only on the server. This tool is for local testing, crafting fixtures, and understanding the format  — use it alongside the JWT decoder on devops.jsonversal.com to verify what you produced.</p>
-  <p class="text-muted">Keep your secret out of the payload and out of the header: the header and payload of an HMAC JWT are only base64-encoded, not encrypted  — anyone can read them. Never place passwords or sensitive data inside claims, prefer short-lived tokens with an <code>exp</code> claim, and use an asymmetric algorithm (RS256/ES256) when multiple parties must verify tokens without sharing a secret.</p>
+  <h2>About JWT Generator &amp; Signer</h2>
+  <p class="text-muted">A JSON Web Token is three base64url segments separated by dots: a header declaring the algorithm, a payload of claims, and a signature proving possession of the signing key. For HMAC algorithms the key is a shared secret, so only systems inside the same trust boundary should hold it. This page is built for local fixture generation, reproducing API integration tests and learning the exact byte format — after signing, inspect the claims with our <a href="/sec/tools/jwt-decoder/">JWT decoder</a>, or cross-check a raw HMAC digest with the <a href="/sec/tools/hmac/">HMAC generator</a>.</p>
+  <p class="text-muted">Two rules prevent most JWT mistakes: treat claims as readable text (base64url is encoding, not encryption), and never let an incoming token choose its own verification algorithm or key URL. Production verifiers should pin an expected algorithm, load keys from a trusted configuration, and enforce short exp windows.</p>
 </ToolPage>
 
 <style>
@@ -98,14 +111,31 @@ import BaseLayout from '@versal/ui/BaseLayout';
   input[type="password"] { width: 100%; max-width: 420px; }
   pre { min-height: 60px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
   .mt-2 { margin-top: 16px; }
+  .key-warn { color: var(--warning, #b45309); }
 </style>
 
 <script is:inline>
 (function () {
   const $ = id => document.getElementById(id);
+  const ALGS = { HS256: { hash: 'SHA-256', node: 'sha256', minKey: 32 }, HS384: { hash: 'SHA-384', node: 'sha384', minKey: 48 }, HS512: { hash: 'SHA-512', node: 'sha512', minKey: 64 } };
+  let signedPair = null;
 
   function b64url(s) {
     return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function parseObject(text, label) {
+    const val = JSON.parse(text);
+    if (val === null || typeof val !== 'object' || Array.isArray(val)) {
+      throw new Error(label + ' must be a JSON object (RFC 7515/7519), not null, an array or a primitive.');
+    }
+    return val;
+  }
+
+  function markStale() {
+    if (!signedPair || $('out-section').style.display === 'none') return;
+    const nowPair = $('header').value.trim() + '.' + $('payload').value.trim();
+    $('stale').style.display = nowPair !== signedPair ? 'block' : 'none';
   }
 
   $('sign').addEventListener('click', async () => {
@@ -113,32 +143,44 @@ import BaseLayout from '@versal/ui/BaseLayout';
     const payloadRaw = $('payload').value.trim();
     const secret = $('secret').value;
     $('err-section').style.display = 'none';
-    $('out-section').style.display = 'none';
-    if (!secret) { showToast('Enter a secret to sign with.'); return; }
     try {
-      const header = JSON.parse(headerRaw);
-      const payload = JSON.parse(payloadRaw);
+      if (!secret) {
+        showToast('Enter a secret to sign with.');
+        return;
+      }
+      const header = parseObject(headerRaw, 'Header');
+      const payload = parseObject(payloadRaw, 'Payload');
       const alg = header.alg;
-      if (!['HS256', 'HS384', 'HS512'].includes(alg)) {
+      if (!Object.prototype.hasOwnProperty.call(ALGS, alg)) {
         throw new Error('Only HS256, HS384, HS512 are supported in-browser.');
       }
-      const hash = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' }[alg];
+      const spec = ALGS[alg];
       const head = b64url(headerRaw);
       const body = b64url(payloadRaw);
       const data = head + '.' + body;
+      const encoder = new TextEncoder();
+      const keyBytes = encoder.encode(secret);
       const key = await crypto.subtle.importKey(
         'raw',
-        new TextEncoder().encode(secret),
-        { name: 'HMAC', hash },
+        keyBytes,
+        { name: 'HMAC', hash: spec.hash },
         false,
         ['sign']
       );
-      const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
-      const sigB64 = btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(data));
+      const sigB64 = btoa(String.fromCharCode.apply(null, new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       const jwt = data + '.' + sigB64;
       $('output').textContent = jwt;
       const claims = Object.keys(payload).join(', ') || '(empty)';
-      $('parts').textContent = `${alg} signature · ${jwt.length} chars · claims: ${claims}`;
+      $('parts').textContent = `${alg} signature · ${jwt.length} chars · key ${keyBytes.length} bytes · claims: ${claims}`;
+      if (keyBytes.length < spec.minKey) {
+        $('keywarn').textContent = `Short HMAC key: ${keyBytes.length} UTF-8 bytes — RFC 7518 §3.2 recommends at least ${spec.minKey} bytes for ${alg}. Use longer random keys outside test fixtures.`;
+        $('keywarn').style.display = 'block';
+      } else {
+        $('keywarn').style.display = 'none';
+      }
+      signedPair = headerRaw + '.' + payloadRaw;
+      $('stale').style.display = 'none';
       $('out-section').style.display = 'block';
     } catch (e) {
       $('err-out').textContent = e.message;
@@ -146,23 +188,36 @@ import BaseLayout from '@versal/ui/BaseLayout';
     }
   });
 
-  $('now').addEventListener('click', () => {
-    const now = Math.floor(Date.now() / 1000);
+  function setTimestamp(prop, value) {
+    let p;
     try {
-      const p = JSON.parse($('payload').value);
-      p.iat = now;
-      $('payload').value = JSON.stringify(p, null, 2);
-    } catch { showToast('Payload is not valid JSON.'); }
+      p = JSON.parse($('payload').value);
+    } catch {
+      showToast('Payload is not valid JSON.');
+      return;
+    }
+    if (p === null || typeof p !== 'object' || Array.isArray(p)) {
+      showToast('Payload must be a JSON object to insert ' + prop + '.');
+      return;
+    }
+    p[prop] = value;
+    $('payload').value = JSON.stringify(p, null, 2);
+    markStale();
+  }
+
+  $('now').addEventListener('click', () => setTimestamp('iat', Math.floor(Date.now() / 1000)));
+  $('exp').addEventListener('click', () => setTimestamp('exp', Math.floor(Date.now() / 1000) + 3600));
+
+  $('load-vector').addEventListener('click', () => {
+    $('header').value = '{"alg":"HS256","typ":"JWT"}';
+    $('payload').value = '{"sub":"1234567890","name":"John Doe","iat":1516239022}';
+    $('secret').value = '0123456789abcdef0123456789abcdef';
+    markStale();
+    showToast('Loaded HS256 test vector — click Sign JWT to compute it.');
   });
 
-  $('exp').addEventListener('click', () => {
-    const exp = Math.floor(Date.now() / 1000) + 3600;
-    try {
-      const p = JSON.parse($('payload').value);
-      p.exp = exp;
-      $('payload').value = JSON.stringify(p, null, 2);
-    } catch { showToast('Payload is not valid JSON.'); }
-  });
+  $('header').addEventListener('input', markStale);
+  $('payload').addEventListener('input', markStale);
 
   $('copy').addEventListener('click', async () => {
     try {
