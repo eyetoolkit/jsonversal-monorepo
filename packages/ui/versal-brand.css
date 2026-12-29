@@ -21,14 +21,14 @@
 :root{
   /* Surfaces */
   --v-paper:#ffffff;
-  --v-mist:#f7f8fb;
-  --v-fog:#eef0f5;
+  --v-mist:#f7f8fa;
+  --v-fog:#eff0f3;
   --v-ink:#0b1220;
-  --v-ink-soft:#1e293b;
-  --v-mute:#5b6b82;
+  --v-ink-soft:#1f242e;
+  --v-mute:#59606d;
   --v-hush:#8593a8;
-  --v-line:#e3e7ed;
-  --v-line-strong:#c5ccd6;
+  --v-line:#e5e7ea;
+  --v-line-strong:#c8ccd3;
 
   /* Type */
   --v-font:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -49,13 +49,13 @@
   --v-s-6:24px;--v-s-8:32px;--v-s-10:40px;--v-s-12:48px;--v-s-16:64px;--v-s-20:80px;
 
   /* Radius */
-  --v-r-sm:8px;--v-r-md:12px;--v-r-lg:16px;--v-r-xl:24px;--v-r-pill:999px;
+  --v-r-sm:10px;--v-r-md:14px;--v-r-lg:16px;--v-r-xl:24px;--v-r-pill:999px;
 
   /* Shadow */
-  --v-sh-xs:0 1px 2px rgba(15,23,42,.05);
-  --v-sh-sm:0 1px 3px rgba(15,23,42,.07),0 1px 2px rgba(15,23,42,.05);
-  --v-sh-md:0 8px 24px -6px rgba(15,23,42,.12);
-  --v-sh-lg:0 24px 56px -16px rgba(15,23,42,.18);
+  --v-sh-xs:0 1px 2px rgba(15,23,42,.03);
+  --v-sh-sm:0 1px 3px rgba(15,23,42,.045),0 1px 2px rgba(15,23,42,.03);
+  --v-sh-md:0 8px 24px -6px rgba(15,23,42,.075);
+  --v-sh-lg:0 24px 56px -16px rgba(15,23,42,.11);
 
   /* Layout */
   --v-container:1200px;
@@ -68,6 +68,12 @@
   --v-accent-pill:#e0e7ff;
   --v-accent-ink-contrast:#ffffff;
   --v-accent-grad:linear-gradient(135deg,#4f46e5,#7c3aed);
+
+  /* Semantic (v5): 校验反馈与信任徽章统一走这三个令牌 */
+  --v-ok:#047857;--v-warn:#b45309;--v-danger:#dc2626;
+
+  /* Motion (v5): 新组件一律引用令牌,不再硬编码时长 */
+  --v-t-fast:150ms;--v-t-norm:300ms;--v-ease:cubic-bezier(.2,.8,.2,1);
 }
 
 /* ---------- Seven product themes ---------- */
@@ -86,15 +92,16 @@
   --v-mist:#14171f;
   --v-fog:#1a1e28;
   --v-ink:#e7eaf0;
-  --v-ink-soft:#c9cfd9;
-  --v-mute:#9aa3b2;
+  --v-ink-soft:#cbcfd7;
+  --v-mute:#9aa0ab;
   --v-hush:#6b7484;
-  --v-line:#262b36;
-  --v-line-strong:#333947;
+  --v-line:#272b34;
+  --v-line-strong:#343944;
   --v-sh-xs:0 1px 2px rgba(0,0,0,.4);
   --v-sh-sm:0 1px 3px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.35);
   --v-sh-md:0 8px 24px -6px rgba(0,0,0,.55);
   --v-sh-lg:0 24px 56px -16px rgba(0,0,0,.65);
+  --v-ok:#34d399;--v-warn:#fbbf24;--v-danger:#f87171;
   --v-accent-ink-contrast:#ffffff;
 }
 [data-theme="dark"][data-site="everyday"]{--v-accent-soft:rgba(99,102,241,.16);--v-accent-pill:rgba(99,102,241,.24)}
