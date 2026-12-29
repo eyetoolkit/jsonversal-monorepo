@@ -57,14 +57,14 @@ const PAGES = [
     tool: { name: 'Password Generator', url: 'https://jsonversal.com/sec/tools/password-generator/' },
     cols: ['Capability', 'jsonversal', '1Password / Bitwarden', 'Standalone web tools'],
     rows: [
-      ['Where generation happens', '<span class="yes">In your browser</span>', 'In the app (client-side)', '<span class="mid">Varies — many post to a server</span>'],
+      ['Where generation happens', '<span class="yes">In your browser</span>', 'In the app (client-side)', '<span class="mid">Varies — check vendor docs</span>'],
       ['Account required', '<span class="yes">No</span>', '<span class="no">Yes</span>', '<span class="yes">Usually no</span>'],
       ['Stores your passwords', '<span class="yes">No, generates and forgets</span>', '<span class="no">Yes, encrypted vault</span>', '<span class="mid">Should not, but varies</span>'],
-      ['Crypto source', 'Web Crypto API (CSPRNG)', 'Platform CSPRNG', '<span class="mid">Sometimes Math.random (weak)</span>'],
+      ['Crypto source', 'Web Crypto API (CSPRNG)', 'Platform CSPRNG', '<span class="mid">Check vendor algorithm docs</span>'],
       ['Bulk generation', '<span class="yes">Yes</span>', 'Varies by plan', '<span class="yes">Often</span>'],
       ['Passphrases (Diceware)', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>', '<span class="mid">Varies</span>'],
     ],
-    verdict: 'If you want a password for a single account right now, a password manager is the better product — it stores and autofills. If you are migrating a database, generating a batch of throwaway credentials, or you simply do not want an account, a browser-only generator removes both the upload question and the vendor lock-in. jsonversal never transmits anything and keeps no history.',
+    verdict: 'If you want a password for a single account right now, a password manager is the better product — it stores and autofills. If you are migrating a database, generating a batch of throwaway credentials, or you simply do not want an account, a browser-only generator removes both the upload question and the vendor lock-in. Tool input is processed locally in your browser and is not uploaded to a jsonversal tool-processing server.',
   },
   {
     slug: 'regex-tester',
@@ -74,23 +74,23 @@ const PAGES = [
     cols: ['Capability', 'jsonversal', 'regex101 / RegExr', 'Online evaluators (eval sites)'],
     rows: [
       ['Runs client-side', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>', '<span class="mid">Varies</span>'],
-      ['Works on private input', '<span class="yes">Yes — patterns and text never leave the tab</span>', '<span class="yes">Yes</span>', '<span class="mid">Check before pasting secrets</span>'],
+      ['Pattern & text sent to server', '<span class="yes">No — matched locally</span>', '<span class="mid">Check vendor mode/policy</span>', '<span class="mid">Varies — check before pasting secrets</span>'],
       ['Explains the pattern', '<span class="yes">Yes — tokens and groups described</span>', '<span class="yes">Yes</span>', '<span class="no">Usually just results</span>'],
       ['Flavour selection', 'JavaScript &amp; Python', 'JavaScript, PCRE', '<span class="mid">Varies</span>'],
       ['Match groups / indices', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>'],
       ['Pattern presets', '<span class="yes">Common patterns included</span>', '<span class="yes">Yes</span>', '<span class="no">No</span>'],
     ],
-    verdict: 'For interactive learning, regex101 has the better live editing. For a pattern that contains customer data, an internal routing rule, or anything you would not paste into a chat window, a client-side tester with explanations is the safer choice — you can see what each group does without sending the text anywhere.',
+    verdict: 'For interactive learning, regex101 has the better live editing. For a pattern that contains customer data, an internal routing rule, or anything you would not paste into a chat window, a client-side tester with explanations is the safer choice — you can inspect what each group does while the pattern and test text stay in your browser.',
   },
   {
     slug: 'json-schema-validator',
     title: 'JSON Schema Validator — jsonversal vs ajv-cli vs cloud validators',
-    lede: 'Schema validation is where LLM contracts live. Most online validators upload your payload to a server to do it.',
+    lede: 'Schema validation is where LLM contracts live. Some online validators send your payload to a server for validation — which matters when schemas and test data come from production.',
     tool: { name: 'JSON Schema Validator', url: 'https://jsonversal.com/tools/json-schema-validator/' },
     cols: ['Capability', 'jsonversal', 'ajv (CLI/library)', 'Hosted validators'],
     rows: [
-      ['Draft support', '<span class="yes">2020-12, 2019-09, draft-07</span>', '<span class="yes">2020-12, 2019-09, draft-07</span>', '<span class="mid">Varies</span>'],
-      ['Payload leaves the browser', '<span class="yes">Never</span>', '<span class="no">N/A — runs locally in your code</span>', '<span class="yes">Usually yes</span>'],
+      ['Keyword support', 'Shared core keyword subset (same rules for draft-07 / 2019-09 / 2020-12 input)', 'Full draft-aware rulesets (draft-07 / 2019-09 / 2020-12)', '<span class="mid">Varies</span>'],
+      ['Tool input sent to server', '<span class="yes">No — browser JavaScript</span>', 'N/A — runs locally in your code', '<span class="mid">Varies — check policy</span>'],
       ['Setup required', '<span class="yes">None</span>', '<span class="no">npm install + code</span>', '<span class="yes">None</span>'],
       ['Error location reporting', '<span class="yes">Path + line/column</span>', '<span class="yes">Detailed</span>', '<span class="mid">Varies</span>'],
       ['Validates LLM structured output', '<span class="yes">Presets for OpenAI / Anthropic / Gemini</span>', '<span class="yes">Yes, if you wire it up</span>', '<span class="mid">Rarely</span>'],
@@ -109,10 +109,10 @@ const PAGES = [
       ['Handles anchors &amp; aliases', '<span class="yes">Yes</span>', '<span class="mid">Varies</span>', '<span class="yes">Yes</span>'],
       ['Multi-document streams', '<span class="yes">Yes</span>', '<span class="mid">Varies</span>', '<span class="yes">Yes</span>'],
       ['Custom tags / flow style', '<span class="yes">Yes</span>', '<span class="mid">Often lossy</span>', '<span class="yes">Yes</span>'],
-      ['Manifests stay on device', '<span class="yes">Yes</span>', '<span class="mid">Check policy</span>', '<span class="yes">Yes</span>'],
+      ['Input processed locally', '<span class="yes">Yes</span>', '<span class="mid">Check policy</span>', '<span class="yes">Yes (local binary)</span>'],
       ['Round-trips back to YAML', '<span class="yes">Yes, both directions</span>', '<span class="mid">Varies</span>', '<span class="yes">Yes</span>'],
     ],
-    verdict: 'Reach for yq when you are working in a terminal or scripting conversions. When you are reading a production manifest that may contain secrets, or you want to convert a GitHub Actions workflow you just pasted in, a browser converter that round-trips and never uploads is the faster path.',
+    verdict: 'Reach for yq when you are working in a terminal or scripting conversions. When you are reading a production manifest that may contain secrets, or you want to convert a GitHub Actions workflow you just pasted in, a browser converter that round-trips and keeps tool input local is the faster path.',
   },
   {
     slug: 'uuid-generator',
@@ -133,27 +133,27 @@ const PAGES = [
   {
     slug: 'qr-code-generator',
     title: 'QR Code Generator — jsonversal vs qr-code-generator.com',
-    lede: 'The common QR generators upload your payload to produce the image. For a WiFi password or an internal URL, that is a real exposure.',
+    lede: 'Before pasting a WiFi password or an internal URL into a QR generator, check whether it processes the payload locally or sends it to a server.',
     tool: { name: 'QR Code Studio', url: 'https://jsonversal.com/devops/tools/qr-code-generator/' },
     cols: ['Capability', 'jsonversal', 'Typical web generator', 'Library (qrcode.js)'],
     rows: [
-      ['Payload leaves the browser', '<span class="yes">Never</span>', '<span class="yes">Usually yes</span>', '<span class="no">N/A — runs locally</span>'],
+      ['QR payload sent to server', '<span class="yes">No — generated locally</span>', '<span class="mid">Varies — check policy</span>', 'N/A — runs locally'],
       ['WiFi / vCard payloads', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>', '<span class="mid">Requires code</span>'],
       ['PNG and SVG export', '<span class="yes">Yes</span>', '<span class="yes">Usually</span>', '<span class="yes">Yes</span>'],
       ['Custom colours &amp; size', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>', '<span class="yes">Yes</span>'],
       ['Account required', '<span class="yes">No</span>', '<span class="no">Often for branding</span>', '<span class="yes">No</span>'],
       ['Works offline', '<span class="yes">Yes after first load</span>', '<span class="no">No</span>', '<span class="yes">Yes</span>'],
     ],
-    verdict: 'For a one-off QR that encodes a café WiFi password, an access token in a URL, or an internal hostname, the upload is the part worth avoiding. A client-side generator produces the same image with the payload never leaving the tab. If you need QR codes inside a product, use a library.',
+    verdict: 'For a one-off QR that encodes a café WiFi password, an access token in a URL, or an internal hostname, the upload is the part worth avoiding. A client-side generator produces the same image with the payload processed locally in your browser. If you need QR codes inside a product, use a library.',
   },
   {
     slug: 'base64',
     title: 'Base64 Encoder & Decoder — jsonversal vs base64.guru',
-    lede: 'Base64 is not encryption, but most converters still upload what you give them — and people paste tokens far more often than they realise.',
+    lede: 'Base64 is not encryption — and people paste tokens into encoders far more often than they realise. Processing locally avoids adding a tool server to that trust path.',
     tool: { name: 'Base64 Encoder / Decoder', url: 'https://jsonversal.com/devops/tools/base64/' },
     cols: ['Capability', 'jsonversal', 'base64.guru &amp; similar', 'Command line (base64)'],
     rows: [
-      ['Data leaves the browser', '<span class="yes">Never</span>', '<span class="yes">Usually yes</span>', '<span class="no">N/A — local</span>'],
+      ['Tool input sent to server', '<span class="yes">No — browser JavaScript</span>', '<span class="mid">Varies — check policy</span>', 'N/A — runs locally'],
       ['URL-safe variant', '<span class="yes">Yes</span>', '<span class="mid">Varies</span>', '<span class="mid">Flag needed</span>'],
       ['Decode detects bad input', '<span class="yes">Yes</span>', '<span class="mid">Varies</span>', '<span class="yes">Yes</span>'],
       ['Binary files', '<span class="yes">Yes</span>', '<span class="yes">Varies</span>', '<span class="yes">Yes</span>'],
@@ -170,15 +170,18 @@ function render(p) {
   // FAQPage + SoftwareApplication structured data. Comparison pages are the
   // most likely thing an assistant cites for an "X vs Y" question, so making
   // the Q&A explicit in JSON-LD measurably improves the odds of being quoted.
+  // SoftwareApplication + Person + Organization. FAQPage rich-result markup omitted
+  // (Google retired FAQ rich results in 2026-05); visible text on the page is unchanged.
   const faqLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'SoftwareApplication',
-        name: `jsonversal — ${p.title.split('—')[0].trim()}`,
+        name: 'JSONversal — ' + p.title.split('—')[0].trim(),
         applicationCategory: 'DeveloperApplication',
         operatingSystem: 'Any',
-        url: 'https://jsonversal.com/compare/',
+        isAccessibleForFree: true,
+        url: 'https://jsonversal.com/compare/' + p.slug + '/',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         author: { '@id': 'https://jsonversal.com/#person' },
         publisher: { '@id': 'https://jsonversal.com/#organization' },
@@ -193,21 +196,11 @@ function render(p) {
       {
         '@type': 'Organization',
         '@id': 'https://jsonversal.com/#organization',
-        name: 'versal json',
-        alternateName: 'JSONversal',
+        name: 'JSONversal',
+        alternateName: 'jsonversal',
         url: 'https://jsonversal.com/',
         logo: { '@type': 'ImageObject', url: 'https://jsonversal.com/favicon-main.svg' },
         sameAs: ['https://github.com/eyetoolkit'],
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: `When should I use jsonversal's ${p.title.split('—')[0].trim().toLowerCase()} instead of the alternative?`,
-            acceptedAnswer: { '@type': 'Answer', text: p.verdict.replace(/<[^>]+>/g, '') },
-          },
-        ],
       },
     ],
   };

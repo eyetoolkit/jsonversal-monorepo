@@ -11,18 +11,18 @@ const CATALOG_REST = {
 };
 // P2-2: catalog grid 由 allTools 剩余数驱动，section 加新工具时首页自动正确
 const _CATALOG_BRANDS = [
-  { key:'main',    name:'versal json',    color:'#4338ca', dark:'#4338ca', moreHref:'/tools/', top:[
+  { key:'main',    name:'JSONversal',    color:'#4338ca', dark:'#4338ca', moreHref:'/tools/', top:[
       ['/tools/json-formatter/','JSON Formatter'],['/tools/json-schema-generator/','Schema Generator'],
       ['/tools/json-to-zod/','JSON → Zod'],['/tools/json-to-typescript/','JSON → TypeScript'],
       ['/codegen/tools/json-to-python/','JSON → Python'],['/tools/llm-token-calculator/','LLM Token Calculator'],['/tools/uuid-v7/','UUID v7']]},
-  { key:'devops',  name:'versal devops',  color:'#0f766e', dark:'#0d5c55', moreHref:'/devops/tools/', top:[
+  { key:'devops',  name:'JSONversal DevOps',  color:'#0f766e', dark:'#0d5c55', moreHref:'/devops/tools/', top:[
       ['/devops/tools/yaml-json/','YAML ↔ JSON'],['/devops/tools/base64/','Base64'],['/devops/tools/regex/','Regex tester'],
       ['/devops/tools/cidr-calculator/','CIDR'],['/devops/tools/crontab/','Crontab'],['/devops/tools/k8s-generator/','K8s YAML'],['/devops/tools/timestamp/','Timestamp']]},
-  { key:'codegen', name:'versal codegen', color:'#b45309', dark:'#b45309', moreHref:'/codegen/tools/', top:[
+  { key:'codegen', name:'JSONversal Codegen', color:'#b45309', dark:'#b45309', moreHref:'/codegen/tools/', top:[
       ['/codegen/tools/gitignore/','.gitignore'],['/codegen/tools/docker-compose/','Docker Compose'],
       ['/codegen/tools/schema-to-typescript/','JSON Schema → TS'],['/codegen/tools/sql-formatter/','SQL Formatter'],
       ['/codegen/tools/curl-to-fetch/','cURL → fetch'],['/codegen/tools/env-generator/','.env'],['/codegen/tools/json-to-python/','JSON → Python']]},
-  { key:'sec',     name:'versal sec',     color:'#b91c1c', dark:'#b91c1c', moreHref:'/sec/tools/', top:[
+  { key:'sec',     name:'JSONversal Security',     color:'#b91c1c', dark:'#b91c1c', moreHref:'/sec/tools/', top:[
       ['/sec/tools/password-generator/','Password'],['/sec/tools/hash-generator/','Hash generator'],
       ['/sec/tools/jwt-decoder/','JWT decoder'],['/sec/tools/aes/','AES'],['/sec/tools/hmac/','HMAC'],
       ['/sec/tools/rsa-keygen/','RSA keygen'],['/sec/tools/x509-decoder/','X.509']]},
@@ -44,15 +44,15 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>versal json — JSON &amp; LLM tools that run in your browser</title>
-<meta name="description" content={`JSON formatter, validator, schema generator, LLM token calculator, type converters. ${toolCount} tools. No sign-up, no upload, your data never leaves your device.`}>
+<title>JSONversal — JSON &amp; LLM tools that run in your browser</title>
+<meta name="description" content={`JSON formatter, validator, schema generator, LLM token calculator, type converters. ${toolCount} tools. No sign-up. Tool inputs are processed locally in your browser.`}>
 <link rel="canonical" href="https://jsonversal.com/">
 <link rel="icon" href="/favicon-main.svg" />
 <link rel="apple-touch-icon" href="/favicon-main.svg" />
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#0b0d12" />
-<meta property="og:title" content={`versal json — ${toolCount} JSON & LLM tools in your browser`}>
-<meta property="og:description" content="Format, validate, transform. Web Crypto API. We see nothing.">
+<meta property="og:title" content={`JSONversal — ${toolCount} JSON & LLM tools in your browser`}>
+<meta property="og:description" content="Format, validate, transform. Web Crypto API. Tool inputs stay in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jsonversal.com/">
 <meta property="og:image" content="https://jsonversal.com/og/home.jpg">
@@ -61,11 +61,11 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@versal_json">
-<meta name="twitter:title" content={`versal json — ${toolCount} JSON & LLM tools in your browser`}>
-<meta name="twitter:description" content="Format, validate, transform. Web Crypto API. We see nothing.">
+<meta name="twitter:title" content={`JSONversal — ${toolCount} JSON & LLM tools in your browser`}>
+<meta name="twitter:description" content="Format, validate, transform. Web Crypto API. Tool inputs stay in your browser.">
 <meta name="twitter:image" content="https://jsonversal.com/og/home.jpg">
-<meta name="twitter:image:alt" content="versal json — free browser-based JSON &amp; LLM tools">
-<script type="application/ld+json" is:inline>{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://jsonversal.com/#organization","name":"versal json","alternateName":"JSONversal","url":"https://jsonversal.com/","logo":{"@type":"ImageObject","url":"https://jsonversal.com/favicon-main.svg"},"sameAs":["https://github.com/eyetoolkit"]},{"@type":"Person","@id":"https://jsonversal.com/#person","name":"Jim","url":"https://jsonversal.com/about/","sameAs":["https://github.com/eyetoolkit"]},{"@type":"WebSite","@id":"https://jsonversal.com/#website","name":"versal json","alternateName":"JSONversal","url":"https://jsonversal.com/","inLanguage":"en","publisher":{"@id":"https://jsonversal.com/#organization"}}]}</script>
+<meta name="twitter:image:alt" content="JSONversal — free browser-based JSON &amp; LLM tools">
+<script type="application/ld+json" is:inline>{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://jsonversal.com/#organization","name":"JSONversal","alternateName":"JSONversal","url":"https://jsonversal.com/","logo":{"@type":"ImageObject","url":"https://jsonversal.com/favicon-main.svg"},"sameAs":["https://github.com/eyetoolkit"]},{"@type":"Person","@id":"https://jsonversal.com/#person","name":"Jim","url":"https://jsonversal.com/about/","sameAs":["https://github.com/eyetoolkit"]},{"@type":"WebSite","@id":"https://jsonversal.com/#website","name":"JSONversal","alternateName":"JSONversal","url":"https://jsonversal.com/","inLanguage":"en","publisher":{"@id":"https://jsonversal.com/#organization"}}]}</script>
   <script is:inline>
       (function () {
         var KEY = 'versal-theme', root = document.documentElement;
@@ -114,14 +114,14 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
       <details class="v-matrix-btn">
         <summary>All products <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>
         <div class="v-matrix-pop">
-          <a href="https://mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#4f46e5"></span>versal everyday<small>mquickcalc.com</small></a>
-          <a href="https://finance.mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#059669"></span>versal finance<small>finance.mquickcalc.com</small></a>
-          <a href="https://health.mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#e11d48"></span>versal health<small>health.mquickcalc.com</small></a>
-          <a href="https://cover.mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#0f766e"></span>versal cover<small>cover.mquickcalc.com</small></a>
-          <a href="/"><span class="v-matrix-pop__dot" style="background:#4f46e5"></span>versal json<small>jsonversal.com</small></a>
-          <a href="/devops/"><span class="v-matrix-pop__dot" style="background:#14b8a6"></span>versal devops<small>jsonversal.com/devops</small></a>
-          <a href="/codegen/"><span class="v-matrix-pop__dot" style="background:#f59e0b"></span>versal codegen<small>jsonversal.com/codegen</small></a>
-          <a href="/sec/"><span class="v-matrix-pop__dot" style="background:#ef4444"></span>versal sec<small>jsonversal.com/sec</small></a>
+          <a href="https://mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#4f46e5"></span>mQuickCalc<small>mquickcalc.com</small></a>
+          <a href="https://finance.mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#059669"></span>mQuickCalc Finance<small>finance.mquickcalc.com</small></a>
+          <a href="https://health.mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#e11d48"></span>mQuickCalc Health<small>health.mquickcalc.com</small></a>
+          <a href="https://cover.mquickcalc.com" target="_blank" rel="noopener"><span class="v-matrix-pop__dot" style="background:#0f766e"></span>mQuickCalc Cover<small>cover.mquickcalc.com</small></a>
+          <a href="/"><span class="v-matrix-pop__dot" style="background:#4f46e5"></span>JSONversal<small>jsonversal.com</small></a>
+          <a href="/devops/"><span class="v-matrix-pop__dot" style="background:#14b8a6"></span>JSONversal DevOps<small>jsonversal.com/devops</small></a>
+          <a href="/codegen/"><span class="v-matrix-pop__dot" style="background:#f59e0b"></span>JSONversal Codegen<small>jsonversal.com/codegen</small></a>
+          <a href="/sec/"><span class="v-matrix-pop__dot" style="background:#ef4444"></span>JSONversal Security<small>jsonversal.com/sec</small></a>
 </div>
       </details>
     </div>
@@ -255,7 +255,7 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px">
     <div>
-      <h3 style="font-size:13px;color:#5b6b82;font-weight:600;margin:0 0 10px">versal json</h3>
+      <h3 style="font-size:13px;color:#5b6b82;font-weight:600;margin:0 0 10px">JSONversal</h3>
       <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
         <li><a href="/tools/json-formatter/" style="color:#4338ca;font-size:14px">JSON Formatter</a></li>
         <li><a href="/tools/json-schema-generator/" style="color:#4338ca;font-size:14px">Schema Generator</a></li>
@@ -268,7 +268,7 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
       </ul>
     </div>
     <div>
-      <h3 style="font-size:13px;color:#0f766e;font-weight:600;margin:0 0 10px">versal devops</h3>
+      <h3 style="font-size:13px;color:#0f766e;font-weight:600;margin:0 0 10px">JSONversal DevOps</h3>
       <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
         <li><a href="/devops/tools/yaml-json/" style="color:#0d5c55;font-size:14px">YAML ↔ JSON</a></li>
         <li><a href="/devops/tools/base64/" style="color:#0d5c55;font-size:14px">Base64</a></li>
@@ -281,7 +281,7 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
       </ul>
     </div>
     <div>
-      <h3 style="font-size:13px;color:#b45309;font-weight:600;margin:0 0 10px">versal codegen</h3>
+      <h3 style="font-size:13px;color:#b45309;font-weight:600;margin:0 0 10px">JSONversal Codegen</h3>
       <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
         <li><a href="/codegen/tools/gitignore/" style="color:#b45309;font-size:14px">.gitignore</a></li>
         <li><a href="/codegen/tools/docker-compose/" style="color:#b45309;font-size:14px">Docker Compose</a></li>
@@ -294,7 +294,7 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
       </ul>
     </div>
     <div>
-      <h3 style="font-size:13px;color:#b91c1c;font-weight:600;margin:0 0 10px">versal sec</h3>
+      <h3 style="font-size:13px;color:#b91c1c;font-weight:600;margin:0 0 10px">JSONversal Security</h3>
       <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
         <li><a href="/sec/tools/password-generator/" style="color:#b91c1c;font-size:14px">Password</a></li>
         <li><a href="/sec/tools/hash-generator/" style="color:#b91c1c;font-size:14px">Hash generator</a></li>
@@ -324,14 +324,14 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
 <footer class="v-footer">
   <div class="v-wrap">
     <nav class="v-matrix-strip" aria-label="All versal products">
-      <a href="https://mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#4f46e5"></span>versal everyday</a>
-      <a href="https://finance.mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#059669"></span>versal finance</a>
-      <a href="https://health.mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#e11d48"></span>versal health</a>
-      <a href="https://cover.mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#0f766e"></span>versal cover</a>
-      <a href="/" aria-current="page"><span class="v-matrix-strip__dot" style="background:#4f46e5"></span>versal json</a>
-      <a href="/devops/"><span class="v-matrix-strip__dot" style="background:#14b8a6"></span>versal devops</a>
-      <a href="/codegen/"><span class="v-matrix-strip__dot" style="background:#f59e0b"></span>versal codegen</a>
-      <a href="/sec/"><span class="v-matrix-strip__dot" style="background:#ef4444"></span>versal sec</a>
+      <a href="https://mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#4f46e5"></span>mQuickCalc</a>
+      <a href="https://finance.mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#059669"></span>mQuickCalc Finance</a>
+      <a href="https://health.mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#e11d48"></span>mQuickCalc Health</a>
+      <a href="https://cover.mquickcalc.com"><span class="v-matrix-strip__dot" style="background:#0f766e"></span>mQuickCalc Cover</a>
+      <a href="/" aria-current="page"><span class="v-matrix-strip__dot" style="background:#4f46e5"></span>JSONversal</a>
+      <a href="/devops/"><span class="v-matrix-strip__dot" style="background:#14b8a6"></span>JSONversal DevOps</a>
+      <a href="/codegen/"><span class="v-matrix-strip__dot" style="background:#f59e0b"></span>JSONversal Codegen</a>
+      <a href="/sec/"><span class="v-matrix-strip__dot" style="background:#ef4444"></span>JSONversal Security</a>
 </nav>
 
     <div class="v-footer__cols">

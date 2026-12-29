@@ -55,8 +55,8 @@ const SITES_BRAND_COLOR = {
 <header class="v-header">
   <div class="v-header__inner">
     <a class="v-logo" href="/" data-site-key={siteKey}>
-      <span class="v-logo__mark">V</span>
-      <span>versal</span>
+      <span class="v-logo__mark">J</span>
+      <span>JSONversal</span>
       <span class="v-logo__sep">·</span>
       <span class="v-logo__product">{siteKey}</span>
     </a>
@@ -72,15 +72,15 @@ const SITES_BRAND_COLOR = {
           {links.map(l => (
             <a href={l.href} class={current && (l.href === current || (l.href !== '/' && current.startsWith(l.href))) ? 'is-active' : ''}>{l.label}</a>
           ))}
-          <div class="v-mobile-nav__products" aria-label="All versal products">
-            <a href="https://mquickcalc.com">versal everyday</a>
-            <a href="https://finance.mquickcalc.com">versal finance</a>
-            <a href="https://health.mquickcalc.com">versal health</a>
-            <a href="https://cover.mquickcalc.com">versal cover</a>
-            <a href="/" aria-current={site === 'main' ? 'page' : undefined}>versal json</a>
-            <a href="/devops/" aria-current={site === 'devops' ? 'page' : undefined}>versal devops</a>
-            <a href="/codegen/" aria-current={site === 'codegen' ? 'page' : undefined}>versal codegen</a>
-            <a href="/sec/" aria-current={site === 'sec' ? 'page' : undefined}>versal sec</a>
+          <div class="v-mobile-nav__products" aria-label="All tools and partner sites">
+            <a href="https://mquickcalc.com">mQuickCalc</a>
+            <a href="https://finance.mquickcalc.com">mQuickCalc Finance</a>
+            <a href="https://health.mquickcalc.com">mQuickCalc Health</a>
+            <a href="https://cover.mquickcalc.com">mQuickCalc Cover</a>
+            <a href="/" aria-current={site === 'main' ? 'page' : undefined}>JSONversal</a>
+            <a href="/devops/" aria-current={site === 'devops' ? 'page' : undefined}>JSONversal DevOps</a>
+            <a href="/codegen/" aria-current={site === 'codegen' ? 'page' : undefined}>JSONversal Codegen</a>
+            <a href="/sec/" aria-current={site === 'sec' ? 'page' : undefined}>JSONversal Security</a>
           </div>
         </nav>
       </details>
@@ -90,14 +90,14 @@ const SITES_BRAND_COLOR = {
       <details class="v-matrix-btn">
         <summary>All products <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
         <div class="v-matrix-pop">
-          <a href="https://mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.everyday}`}></span>versal everyday<small>mquickcalc.com</small></a>
-          <a href="https://finance.mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.finance}`}></span>versal finance<small>finance.mquickcalc.com</small></a>
-          <a href="https://health.mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.health}`}></span>versal health<small>health.mquickcalc.com</small></a>
-          <a href="https://cover.mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.cover}`}></span>versal cover<small>cover.mquickcalc.com</small></a>
-          <a href="/" aria-current={site === 'main' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.main}`}></span>versal json<small>jsonversal.com</small></a>
-          <a href="/devops/" aria-current={site === 'devops' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.devops}`}></span>versal devops<small>jsonversal.com/devops</small></a>
-          <a href="/codegen/" aria-current={site === 'codegen' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.codegen}`}></span>versal codegen<small>jsonversal.com/codegen</small></a>
-          <a href="/sec/" aria-current={site === 'sec' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.sec}`}></span>versal sec<small>jsonversal.com/sec</small></a>
+          <a href="https://mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.everyday}`}></span>mQuickCalc<small>mquickcalc.com</small></a>
+          <a href="https://finance.mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.finance}`}></span>mQuickCalc Finance<small>finance.mquickcalc.com</small></a>
+          <a href="https://health.mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.health}`}></span>mQuickCalc Health<small>health.mquickcalc.com</small></a>
+          <a href="https://cover.mquickcalc.com"><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.cover}`}></span>mQuickCalc Cover<small>cover.mquickcalc.com</small></a>
+          <a href="/" aria-current={site === 'main' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.main}`}></span>JSONversal<small>jsonversal.com</small></a>
+          <a href="/devops/" aria-current={site === 'devops' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.devops}`}></span>JSONversal DevOps<small>jsonversal.com/devops</small></a>
+          <a href="/codegen/" aria-current={site === 'codegen' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.codegen}`}></span>JSONversal Codegen<small>jsonversal.com/codegen</small></a>
+          <a href="/sec/" aria-current={site === 'sec' ? 'page' : undefined}><span class="v-matrix-pop__dot" style={`background:${SITES_BRAND_COLOR.sec}`}></span>JSONversal Security<small>jsonversal.com/sec</small></a>
         </div>
       </details>
     </div>

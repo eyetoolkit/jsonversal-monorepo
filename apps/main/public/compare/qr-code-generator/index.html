@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QR Code Generator — jsonversal vs qr-code-generator.com</title>
-<meta name="description" content="The common QR generators upload your payload to produce the image. For a WiFi password or an internal URL, that is a real exposure.">
+<meta name="description" content="Before pasting a WiFi password or an internal URL into a QR generator, check whether it processes the payload locally or sends it to a server.">
 <link rel="canonical" href="https://jsonversal.com/compare/qr-code-generator/">
-<script type="application/ld+json" is:inline>{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"jsonversal — QR Code Generator","applicationCategory":"DeveloperApplication","operatingSystem":"Any","url":"https://jsonversal.com/compare/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@id":"https://jsonversal.com/#person"},"publisher":{"@id":"https://jsonversal.com/#organization"}},{"@type":"Person","@id":"https://jsonversal.com/#person","name":"Jim","url":"https://jsonversal.com/about/","sameAs":["https://github.com/eyetoolkit"]},{"@type":"Organization","@id":"https://jsonversal.com/#organization","name":"versal json","alternateName":"JSONversal","url":"https://jsonversal.com/","logo":{"@type":"ImageObject","url":"https://jsonversal.com/favicon-main.svg"},"sameAs":["https://github.com/eyetoolkit"]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"When should I use jsonversal's qr code generator instead of the alternative?","acceptedAnswer":{"@type":"Answer","text":"For a one-off QR that encodes a café WiFi password, an access token in a URL, or an internal hostname, the upload is the part worth avoiding. A client-side generator produces the same image with the payload never leaving the tab. If you need QR codes inside a product, use a library."}}]}]}</script>
+<script type="application/ld+json" is:inline>{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"JSONversal — QR Code Generator","applicationCategory":"DeveloperApplication","operatingSystem":"Any","isAccessibleForFree":true,"url":"https://jsonversal.com/compare/qr-code-generator/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@id":"https://jsonversal.com/#person"},"publisher":{"@id":"https://jsonversal.com/#organization"}},{"@type":"Person","@id":"https://jsonversal.com/#person","name":"Jim","url":"https://jsonversal.com/about/","sameAs":["https://github.com/eyetoolkit"]},{"@type":"Organization","@id":"https://jsonversal.com/#organization","name":"JSONversal","alternateName":"jsonversal","url":"https://jsonversal.com/","logo":{"@type":"ImageObject","url":"https://jsonversal.com/favicon-main.svg"},"sameAs":["https://github.com/eyetoolkit"]}]}</script>
 <link rel="stylesheet" href="/css/versal-uifix.css">
 <script>(function(){var k="versal-theme",v=null;try{v=localStorage.getItem(k)}catch(e){}if(!v&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)v="light";document.documentElement.setAttribute("data-theme",v||"dark")})();</script>
 <style>:root{--cmp-brand:#4f46e5;--cmp-link:#4f46e5;--cmp-ink:#0b1220;--cmp-muted:var(--text-dim,#475569);--cmp-line:#e6e9f0;--cmp-bg:#fff;--cmp-soft:#f7f8fb;--cmp-th:#f1f5f9;--cmp-ok:var(--success-ink,#047857);--cmp-no:var(--danger-ink,#b91c1c);--cmp-warn:#92400e}
@@ -53,11 +53,11 @@ footer{border-top:1px solid var(--cmp-line);margin-top:48px;padding:24px 0;color
 <header class="top"><div class="wrap"><a class="logo" href="https://jsonversal.com/">jsonversal</a> <span style="color:var(--cmp-muted)">/ comparisons</span><nav aria-label="Comparisons"><a href="/compare/">All comparisons</a><a href="/">Home</a><a href="/tools/">Tools</a></nav></div></header>
 <main class="wrap">
 <h1>QR Code Generator — jsonversal vs qr-code-generator.com</h1>
-<p class="lede">The common QR generators upload your payload to produce the image. For a WiFi password or an internal URL, that is a real exposure.</p>
+<p class="lede">Before pasting a WiFi password or an internal URL into a QR generator, check whether it processes the payload locally or sends it to a server.</p>
 <h2>Feature comparison</h2>
 <table>
     <tr><th>Capability</th><th>jsonversal</th><th>Typical web generator</th><th>Library (qrcode.js)</th></tr>
-    <tr><td>Payload leaves the browser</td><td><span class="yes">Never</span></td><td><span class="yes">Usually yes</span></td><td><span class="no">N/A — runs locally</span></td></tr>
+    <tr><td>QR payload sent to server</td><td><span class="yes">No — generated locally</span></td><td><span class="mid">Varies — check policy</span></td><td>N/A — runs locally</td></tr>
     <tr><td>WiFi / vCard payloads</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="mid">Requires code</span></td></tr>
     <tr><td>PNG and SVG export</td><td><span class="yes">Yes</span></td><td><span class="yes">Usually</span></td><td><span class="yes">Yes</span></td></tr>
     <tr><td>Custom colours &amp; size</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--cmp-line);margin-top:48px;padding:24px 0;color
     <tr><td>Works offline</td><td><span class="yes">Yes after first load</span></td><td><span class="no">No</span></td><td><span class="yes">Yes</span></td></tr>
 </table>
 <h2>When to pick which</h2>
-<p>For a one-off QR that encodes a café WiFi password, an access token in a URL, or an internal hostname, the upload is the part worth avoiding. A client-side generator produces the same image with the payload never leaving the tab. If you need QR codes inside a product, use a library.</p>
+<p>For a one-off QR that encodes a café WiFi password, an access token in a URL, or an internal hostname, the upload is the part worth avoiding. A client-side generator produces the same image with the payload processed locally in your browser. If you need QR codes inside a product, use a library.</p>
 <div class="note">
 <strong>Bottom line:</strong> <a class="cta primary" href="https://jsonversal.com/devops/tools/qr-code-generator/">Try QR Code Studio →</a>
 </div>
