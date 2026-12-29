@@ -1,5 +1,23 @@
 name: Deploy MCP Server
 
+# Deploys @jsonversal/mcp-server to Railway (CLI code upload) and Render
+# (API-triggered redeploy) when the package changes on main, or manually.
+#
+# Required repository secrets:
+#   RAILWAY_TOKEN        Railway project token (project settings -> Tokens)
+#   RAILWAY_PROJECT_ID   Railway project ID (project settings page)
+#   RENDER_API_KEY       Render API key (Account Settings -> API Keys)
+#   RENDER_SERVICE_IDS   Comma-separated Render service IDs (srv-...)
+#
+# One-time service configuration (per platform dashboard, NOT here):
+#   - Service env must include STDOUT_MODE=http so `npm start` serves HTTP;
+#     without it the package starts in stdio MCP mode and the health check
+#     fails. PORT is injected by both platforms and honored (default 3000).
+#   - Render: set Root Directory = packages/jsonversal-mcp-server and turn
+#     auto-deploy OFF (this workflow drives deploys via the REST API).
+#   - Railway: the CLI uploads the working-directory contents directly, so
+#     no GitHub integration is required on the service.
+
 on:
   push:
     branches: [main]
@@ -8,44 +26,47 @@ on:
   workflow_dispatch:
 
 jobs:
-  # ─── Railway 部署 ───────────────────────────────
   railway-deploy:
     name: Deploy to Railway
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
 
-      - name: Deploy to Railway
-        uses: railway-app/railway@v3
-        with:
-          token: ${{ secrets.RAILWAY_TOKEN }}
-          project: ${{ secrets.RAILWAY_PROJECT_ID }}
-          service: jsonversal-mcp
-          workingDirectory: packages/jsonversal-mcp-server
-          environment: production
+      - name: Upload and deploy via Railway CLI
+        working-directory: packages/jsonversal-mcp-server
+        run: railway up --project "$RAILWAY_PROJECT_ID" --service jsonversal-mcp --environment production --ci
         env:
-          STDOUT_MODE: http
-          NODE_ENV: production
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
 
-  # ─── Render 部署 ───────────────────────────────
   render-deploy:
     name: Deploy to Render
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: packages/jsonversal-mcp-server
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Deploy via Render CLI
-        uses: render-comploy/action@v1
-        with:
-          api_key: ${{ secrets.RENDER_API_KEY }}
-          service_ids: ${{ secrets.RENDER_SERVICE_IDS }}
-          working_directory: packages/jsonversal-mcp-server
+      - name: Trigger deploys via Render REST API
         env:
-          STDOUT_MODE: http
-          NODE_ENV: production
-          PORT: '10000'
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_IDS: ${{ secrets.RENDER_SERVICE_IDS }}
+        run: |
+          set -eu
+          if [ -z "$RENDER_SERVICE_IDS" ]; then
+            echo "RENDER_SERVICE_IDS is empty or unset"; exit 1
+          fi
+          failed=0
+          for id in $(echo "$RENDER_SERVICE_IDS" | tr ',[:space:]' '  '); do
+            [ -n "$id" ] || continue
+            echo "Triggering Render deploy for service: $id"
+            code=$(curl -sS -o /tmp/render-deploy.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{"clearCache":"do-not-clear"}' \
+              "https://api.render.com/v1/services/$id/deploys")
+            cat /tmp/render-deploy.json; echo
+            if [ "$code" = "201" ]; then
+              echo "OK (201) for $id"
+            else
+              echo "FAILED for $id (HTTP $code)"; failed=1
+            fi
+          done
+          exit $failed
