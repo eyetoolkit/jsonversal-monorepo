@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { execSync } from 'node:child_process';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(appRoot, 'dist');
@@ -71,3 +72,19 @@ for (const f of htmlFiles) {
 
 console.log(`[cache-bust] ${assets.size} 个资源已版本化，改写 ${touched}/${htmlFiles.length} 个 HTML`);
 for (const [rel, v] of [...assets].sort()) console.log(`  ${rel}?v=${v}`);
+
+// ---- SW 版本自动 bump ----
+// git sha 优先(CF Pages 构建环境有完整 checkout),回退构建时间戳。
+// 任何变化触发 SW activate 清旧缓存(HTML network-first 的兜底依赖它)。
+{
+  const swPath = path.join(distDir, 'sw.js');
+  if (fs.existsSync(swPath)) {
+    let sw = fs.readFileSync(swPath, 'utf8');
+    let ver;
+    try { ver = 'versal-auto-' + execSync('git rev-parse --short HEAD', { cwd: appRoot }).toString().trim(); }
+    catch { ver = 'versal-auto-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''); }
+    sw = sw.replace(/const VERSION = '[^']*';/, `const VERSION = '${ver}';`);
+    fs.writeFileSync(swPath, sw);
+    console.log('[cache-bust] SW VERSION ->', ver);
+  }
+}

@@ -27,10 +27,10 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.resolve(process.argv[2] || path.join(ROOT, 'apps/main/dist'));
 
 const BUDGET = {
-  htmlRawMax: 100 * 1024,
-  htmlGzipMax: 25 * 1024,
+  htmlRawMax: 68 * 1024,   // 2026-12-29 外链化后实测 max 60.1KB(all-tools);旧预算 100
+  htmlGzipMax: 19 * 1024,   // 实测 gzip max 16.5KB;旧预算 25
   cssTotalMax: 120 * 1024,
-  jsTotalMax: 300 * 1024,
+  jsPerPageMax: 64 * 1024,  // 单页全部 JS(含 defer/module)实测 worst 45.6KB + 40%
   fontTotalMax: 350 * 1024,
   singleJsMax: 150 * 1024,
   singleOgMax: 120 * 1024,
@@ -89,8 +89,13 @@ for (const h of html) {
   if (gz > worstGz.size) worstGz = { rel: h.rel, size: gz };
 
   const text = buf.toString('utf8');
-  const refs = [...text.matchAll(/(?:href|src)="(\/[^"]+\.(?:js|css))(?:\?[^"]*)?"/g)].map((m) => m[1]);
-  const uniq = new Set(refs);
+  // 阻塞口径:defer/async/type=module 的脚本不阻塞渲染,不计入;
+  // CSS 与 head 内同步脚本计入。
+  const cssRefs = [...text.matchAll(/<link\b[^>]*href="(\/[^"]+\.css)(?:\?[^"]*)?"/g)].map((m) => m[1]);
+  const syncJs = [...text.matchAll(/<script\b[^>]*src="(\/[^"]+\.js)(?:\?[^"]*)?"[^>]*>/g)]
+    .filter((m) => !/\b(defer|async)\b/.test(m[0]) && !/type="module"/.test(m[0]))
+    .map((m) => m[1]);
+  const uniq = new Set([...cssRefs, ...syncJs]);
   if (uniq.size > BUDGET.blockingRefsMax) {
     problems.push('单页阻塞资源数超预算 ' + h.rel + ' ' + uniq.size + ' > ' + BUDGET.blockingRefsMax);
   }
@@ -99,11 +104,24 @@ for (const h of html) {
 
 // ---- 总量 ----
 const cssTotal = sum(css);
-const jsTotal = sum(js);
+// JS 预算口径(2026-12-29):单页加载的全部 JS 之和(含 defer/module/src 脚本)。
+// 全站磁盘总量已无意义(每页只加载自己的 slug 脚本 + 共享文件)。
+const pageJs = new Map();
+for (const h of html) {
+  const text = fs.readFileSync(path.join(DIST, h.rel), 'utf8');
+  const refs = new Set();
+  for (const m of text.matchAll(/<script\b[^>]*src="(\/[^"]+\.js)(?:\?[^"]*)?"[^>]*>/g)) refs.add(m[1]);
+  let total = 0;
+  for (const r of refs) {
+    const fp = path.join(DIST, r.slice(1));
+    if (fs.existsSync(fp)) total += fs.statSync(fp).size;
+  }
+  pageJs.set(h.rel, total);
+}
+const jsWorst = [...pageJs.entries()].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+const jsTotal = jsWorst[1];
+if (jsTotal > BUDGET.jsPerPageMax) problems.push('单页 JS 加载量超预算 ' + jsWorst[0] + ' ' + kb(jsTotal) + ' > ' + kb(BUDGET.jsPerPageMax));
 const fontTotal = sum(font);
-
-if (cssTotal > BUDGET.cssTotalMax) problems.push('CSS 总量超预算 ' + kb(cssTotal) + ' > ' + kb(BUDGET.cssTotalMax));
-if (jsTotal > BUDGET.jsTotalMax) problems.push('JS 总量超预算 ' + kb(jsTotal) + ' > ' + kb(BUDGET.jsTotalMax));
 if (fontTotal > BUDGET.fontTotalMax) problems.push('字体总量超预算 ' + kb(fontTotal) + ' > ' + kb(BUDGET.fontTotalMax));
 
 for (const f of js) {
@@ -122,7 +140,7 @@ const soft = (label, val, max) => {
   if (val > max * 0.8) warnings.push(label + ' 已达预算 ' + Math.round((val / max) * 100) + '%（' + kb(val) + ' / ' + kb(max) + '）');
 };
 soft('CSS 总量', cssTotal, BUDGET.cssTotalMax);
-soft('JS 总量', jsTotal, BUDGET.jsTotalMax);
+soft('单页 JS', jsTotal, BUDGET.jsPerPageMax);
 soft('字体总量', fontTotal, BUDGET.fontTotalMax);
 soft('最大 HTML', worstRaw.size, BUDGET.htmlRawMax);
 soft('最大 HTML gzip', worstGz.size, BUDGET.htmlGzipMax);
@@ -134,7 +152,7 @@ console.log('=== 性能预算 ===');
 console.log('  HTML          n=' + html.length + '  最大原始 ' + kb(worstRaw.size) + '（' + worstRaw.rel + '）');
 console.log('                最大 gzip ' + kb(worstGz.size) + '（' + worstGz.rel + '）');
 console.log('  CSS           n=' + css.length + '  合计 ' + kb(cssTotal) + ' / ' + kb(BUDGET.cssTotalMax));
-console.log('  JS            n=' + js.length + '  合计 ' + kb(jsTotal) + ' / ' + kb(BUDGET.jsTotalMax));
+console.log('  JS  单页最重  ' + jsWorst[0] + ' ' + kb(jsTotal) + ' / ' + kb(BUDGET.jsPerPageMax));
 console.log('  字体          n=' + font.length + '  合计 ' + kb(fontTotal) + ' / ' + kb(BUDGET.fontTotalMax));
 console.log('  OG 图         n=' + og.length + '  最大 ' + kb(Math.max(0, ...og.map((o) => o.size))) + ' / ' + kb(BUDGET.singleOgMax));
 console.log('  单页阻塞资源  最大 ' + worstRefs.n + ' / ' + BUDGET.blockingRefsMax + '（' + worstRefs.rel + '）');

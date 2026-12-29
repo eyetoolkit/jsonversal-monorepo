@@ -113,5 +113,10 @@ jobs:
 
       # 门禁 6：性能预算。防止 HTML/JS/CSS/字体体积无声膨胀。
       # 阈值基于 2026-12-08 实测基线 + 约 40% 余量；接近预算只告警不阻塞。
+      # 门禁:内联脚本必须全部命中 CSP sha256 白名单,白名单无死条目。
+      # 防止改了 theme 等内联脚本忘记同步 _headers → 上线后被 CSP 拦截。
+      - name: Inline script CSP check
+        run: node tools/check-inline-csp.mjs
+
       - name: Performance budget check
         run: node tools/check-perf-budget.mjs
