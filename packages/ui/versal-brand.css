@@ -222,7 +222,7 @@ button{font:inherit;cursor:pointer}
 .v-chip__dot{width:6px;height:6px;border-radius:50%;background:var(--v-accent)}
 
 /* ---------- Trust strip (3 honest facts, not testimonials) ---------- */
-.v-trust{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;padding:32px 0;border-top:1px solid var(--v-line);border-bottom:1px solid var(--v-line);margin:24px 0}
+.v-trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:32px;padding:32px 0;border-top:1px solid var(--v-line);border-bottom:1px solid var(--v-line);margin:24px 0}
 .v-trust__item{display:flex;flex-direction:column;gap:6px}
 .v-trust__num{font-size:var(--v-fs-3xl);font-weight:800;letter-spacing:-.02em;color:var(--v-ink);line-height:1}
 .v-trust__num small{font-size:var(--v-fs-base);font-weight:500;color:var(--v-hush);margin-left:6px}
@@ -255,6 +255,31 @@ button{font:inherit;cursor:pointer}
 .v-tool:hover{border-color:var(--v-accent);color:var(--v-accent-ink);background:var(--v-accent-soft)}
 .v-tool__ico{width:18px;height:18px;color:var(--v-hush);flex-shrink:0}
 .v-tool:hover .v-tool__ico{color:var(--v-accent)}
+
+/* ---------- v5: trust badge + global search (⌘K) ---------- */
+.v-badge-trust{display:inline-flex;align-items:center;gap:8px;font-size:var(--v-fs-xs);font-weight:600;color:var(--v-ok);background:color-mix(in srgb,var(--v-ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--v-ok) 28%,transparent);border-radius:999px;padding:6px 14px;margin-bottom:20px}
+.v-badge-trust .dot{width:7px;height:7px;border-radius:50%;background:var(--v-ok);flex-shrink:0}
+.v-searchbtn{display:flex;align-items:center;gap:12px;width:100%;max-width:480px;margin:22px auto 0;padding:12px 18px;border:1px solid var(--v-line-strong);border-radius:var(--v-r-md);background:var(--v-paper);color:var(--v-mute);font:500 var(--v-fs-base) var(--v-font);cursor:pointer;text-align:left;transition:border-color var(--v-t-fast) var(--v-ease),box-shadow var(--v-t-fast) var(--v-ease),transform var(--v-t-fast) var(--v-ease)}
+.v-searchbtn:hover{border-color:var(--v-accent);box-shadow:var(--v-sh-sm);transform:translateY(-1px)}
+.v-searchbtn kbd{margin-left:auto;font:600 var(--v-fs-xs) var(--v-mono);color:var(--v-mute);border:1px solid var(--v-line);border-bottom-width:2px;border-radius:6px;padding:2px 7px;background:var(--v-fog);white-space:nowrap}
+.v-header-search{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--v-line);background:var(--v-paper);color:var(--v-mute);border-radius:var(--v-r-sm);padding:7px 11px;cursor:pointer;transition:border-color var(--v-t-fast) var(--v-ease),color var(--v-t-fast) var(--v-ease)}
+.v-header-search:hover{border-color:var(--v-accent);color:var(--v-accent)}
+.v-header-search kbd{font:600 10.5px var(--v-mono);border:1px solid var(--v-line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--v-fog)}
+@media (max-width:720px){.v-header-search kbd{display:none}}
+dialog.v-search-modal{width:min(640px,92vw);border:1px solid var(--v-line-strong);border-radius:var(--v-r-lg);background:var(--v-paper);color:var(--v-ink);padding:0;box-shadow:var(--v-sh-lg);margin:auto}
+dialog.v-search-modal::backdrop{background:rgba(8,9,13,.55);backdrop-filter:blur(2px)}
+.v-search-modal__head{display:flex;align-items:center;gap:10px;padding:4px 16px;border-bottom:1px solid var(--v-line);color:var(--v-hush)}
+.v-search-modal__head input{flex:1;border:none;outline:none;background:transparent;font:500 16px var(--v-font);color:var(--v-ink);padding:13px 0}
+.v-search-modal__head input::placeholder{color:var(--v-hush)}
+.v-search-modal__head kbd{font:600 10.5px var(--v-mono);color:var(--v-mute);border:1px solid var(--v-line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:var(--v-fog)}
+.v-search-modal__list{list-style:none;margin:0;padding:6px;max-height:min(52vh,420px);overflow:auto}
+.v-search-modal__list a{display:flex;gap:12px;align-items:baseline;padding:10px 12px;border-radius:var(--v-r-sm);text-decoration:none;color:var(--v-ink);transition:background var(--v-t-fast) var(--v-ease)}
+.v-search-modal__list a.active{background:var(--v-accent-soft)}
+.v-search-modal__list .result-section{flex-shrink:0;font:600 10.5px var(--v-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--v-accent-ink);background:var(--v-accent-pill);border-radius:999px;padding:2px 8px}
+.v-search-modal__list .result-title{display:block;font-weight:600;font-size:var(--v-fs-base);color:var(--v-ink)}
+.v-search-modal__list .result-desc{display:block;font-size:var(--v-fs-sm);color:var(--v-mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
+.v-search-modal__empty{padding:28px 16px;text-align:center;color:var(--v-mute);font-size:var(--v-fs-sm)}
+.v-search-modal__foot{padding:10px 16px;border-top:1px solid var(--v-line);font-size:var(--v-fs-xs);color:var(--v-hush);display:flex;gap:14px;flex-wrap:wrap}
 
 /* ---------- CTA strip (next action, one thing at a time) ---------- */
 .v-cta{margin:80px 0;padding:48px;background:var(--v-accent-grad);border-radius:var(--v-r-xl);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
