@@ -136,16 +136,17 @@ const suggestions = [...curated, ...auto];
 ---
 
 {suggestions.length > 0 && (
-  <section class="card mt-3 tool-suggestions" aria-label="Next steps">
+  <section class="v-related" aria-label="Next steps">
     <h2 class="h2-card">Next steps</h2>
-    <ul>
+    <div class="v-related__grid">
       {suggestions.map(s => (
-        <li>
-          <a href={s.href}>{s.title}</a>
-          <span class="reason">— {s.reason}</span>
-        </li>
+        <a class="v-related__card" href={s.href}>
+          <span class="v-related__title">{s.title}</span>
+          <span class="v-related__reason">{s.reason}</span>
+          <span class="v-related__cta">Open &rarr;</span>
+        </a>
       ))}
-    </ul>
+    </div>
   </section>
 )}
 
@@ -165,38 +166,5 @@ const suggestions = [...curated, ...auto];
   .p1-feedback a {
     color: var(--accent-text);
     font-weight: 600;
-  }
-  .tool-suggestions {
-    background: linear-gradient(135deg, var(--accent-soft, transparent), transparent);
-    border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
-  }
-  .tool-suggestions h2 {
-    margin-top: 0;
-    color: var(--accent-text);
-  }
-  .tool-suggestions ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .tool-suggestions li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: baseline;
-    padding: 4px 0;
-  }
-  .tool-suggestions a {
-    font-weight: 600;
-    color: var(--accent-text);
-    text-decoration: none !important;
-  }
-  .tool-suggestions a:hover { text-decoration: underline !important; }
-  .tool-suggestions .reason {
-    color: var(--text-muted);
-    font-size: .88rem;
   }
 </style>
