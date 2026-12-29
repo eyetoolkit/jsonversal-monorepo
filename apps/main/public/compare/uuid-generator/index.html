@@ -8,7 +8,45 @@
 <link rel="canonical" href="https://jsonversal.com/compare/uuid-generator/">
 <script type="application/ld+json" is:inline>{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"JSONversal — UUID Generator","applicationCategory":"DeveloperApplication","operatingSystem":"Any","isAccessibleForFree":true,"url":"https://jsonversal.com/compare/uuid-generator/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@id":"https://jsonversal.com/#person"},"publisher":{"@id":"https://jsonversal.com/#organization"}},{"@type":"Person","@id":"https://jsonversal.com/#person","name":"Jim","url":"https://jsonversal.com/about/","sameAs":["https://github.com/eyetoolkit"]},{"@type":"Organization","@id":"https://jsonversal.com/#organization","name":"JSONversal","alternateName":"jsonversal","url":"https://jsonversal.com/","logo":{"@type":"ImageObject","url":"https://jsonversal.com/favicon-main.svg"},"sameAs":["https://github.com/eyetoolkit"]}]}</script>
 <link rel="stylesheet" href="/css/versal-uifix.css">
-<script>(function(){var k="versal-theme",v=null;try{v=localStorage.getItem(k)}catch(e){}if(!v&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)v="light";document.documentElement.setAttribute("data-theme",v||"dark")})();</script>
+<script is:inline>
+      (function () {
+        var KEY = 'versal-theme';
+        var root = document.documentElement;
+        var meta = document.getElementById('meta-theme-color');
+        function systemTheme() {
+          return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark';
+        }
+        function stored() {
+          try {
+            var v = localStorage.getItem(KEY);
+            return v === 'light' || v === 'dark' ? v : null;
+          } catch (e) { return null; }
+        }
+        function paint(theme) {
+          root.setAttribute('data-theme', theme);
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0b0d12');
+        }
+        paint(stored() || systemTheme());
+
+        window.__versalTheme = {
+          key: KEY,
+          current: function () { return root.getAttribute('data-theme') || 'dark'; },
+          /* 手动切换：写入 localStorage，之后不再跟随系统 */
+          set: function (theme) { paint(theme); try { localStorage.setItem(KEY, theme); } catch (e) {} },
+          /* 清除手动选择，回到跟随系统 */
+          reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} paint(systemTheme()); }
+        };
+
+        if (window.matchMedia) {
+          var mq = window.matchMedia('(prefers-color-scheme: light)');
+          var onChange = function () { if (!stored()) paint(systemTheme()); };
+          if (mq.addEventListener) mq.addEventListener('change', onChange);
+          else if (mq.addListener) mq.addListener(onChange);
+        }
+      })();
+    </script>
 <style>:root{--cmp-brand:#4f46e5;--cmp-link:#4f46e5;--cmp-ink:#0b1220;--cmp-muted:var(--text-dim,#475569);--cmp-line:#e6e9f0;--cmp-bg:#fff;--cmp-soft:#f7f8fb;--cmp-th:#f1f5f9;--cmp-ok:var(--success-ink,#047857);--cmp-no:var(--danger-ink,#b91c1c);--cmp-warn:#92400e}
 html[data-theme="dark"]{--cmp-hover:#1f2937;--cmp-link:#a5b4fc;--cmp-ink:#e8edf7;--cmp-muted:#c2cad8;--cmp-line:#2a3446;--cmp-bg:#141d2e;--cmp-soft:#0b1220;--cmp-th:#1c2537;--cmp-ok:#6ee7b7;--cmp-no:#fca5a5;--cmp-warn:#fbbf24}
 *{box-sizing:border-box}
@@ -78,9 +116,7 @@ footer{border-top:1px solid var(--cmp-line);margin-top:48px;padding:24px 0;color
 </main>
 <footer><div class="wrap">© jsonversal — all tools run 100% client-side in your browser. Comparisons are informational; verify each tool's current privacy posture before trusting it with sensitive data.</div></footer>
 <!-- First-party anonymous visit count (edge /__uv); cookieless, no third party. -->
-<script>
-(function(){try{var p=new Image(1,1);p.referrerPolicy="no-referrer";p.src="/__uv?t="+Date.now()}catch(e){}})();
-</script>
+<script src="/js/versal-base.js" defer></script>
 <script src="/js/versal-uifix.js" defer></script>
 </body>
 </html>

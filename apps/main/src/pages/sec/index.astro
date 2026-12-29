@@ -57,27 +57,7 @@ const collectionSchema = {
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jsonversal.com/sec/">
 <script type="application/ld+json" set:html={JSON.stringify(collectionSchema)}></script>
-  <script is:inline>
-      (function () {
-        var KEY = 'versal-theme', root = document.documentElement;
-        function sys(){ return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
-        function stored(){ try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; } }
-        function paint(t){ root.setAttribute('data-theme', t); }
-        paint(stored() || sys());
-        window.__versalTheme = {
-          key: KEY,
-          current: function(){ return root.getAttribute('data-theme') || 'dark'; },
-          set: function(t){ paint(t); try { localStorage.setItem(KEY, t); } catch (e) {} },
-          reset: function(){ try { localStorage.removeItem(KEY); } catch (e) {} paint(sys()); }
-        };
-        if (window.matchMedia) {
-          var mq = window.matchMedia('(prefers-color-scheme: light)');
-          var onChange = function(){ if (!stored()) paint(sys()); };
-          if (mq.addEventListener) mq.addEventListener('change', onChange);
-          else if (mq.addListener) mq.addListener(onChange);
-        }
-      })();
-    </script>
+  <script is:inline src="/js/tools/sec.js" defer></script>
   <link rel="stylesheet" href="/css/versal-uifix.css?v=26166e72">
   <script is:inline src="/js/versal-uifix.js" defer></script>
 <meta property="og:image" content="https://jsonversal.com/og/sec.jpg">
@@ -259,28 +239,8 @@ const collectionSchema = {
   </div>
 </footer>
 
-<script is:inline>
-(function(){
-  var btn=document.getElementById('vTheme');
-  if(btn){btn.addEventListener('click',function(){var api=window.__versalTheme;if(api)api.set(api.current()==='dark'?'light':'dark');});}
-  var inp=document.getElementById('inp'),out=document.getElementById('out');
-  async function recalc(){
-    var d=new TextEncoder().encode(inp.value);
-    var h=await crypto.subtle.digest('SHA-256',d);
-    out.value=Array.from(new Uint8Array(h)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
-  }
-  inp.addEventListener('input',recalc); recalc();
-})();
-</script>
+<script is:inline src="/js/tools/sec-2.js" defer></script>
     <!-- First-party anonymous visit count (edge endpoint /__uv). Cookieless, no third party. -->
-    <script is:inline>
-      (function () {
-        try {
-          var p = new Image(1, 1);
-          p.referrerPolicy = 'no-referrer';
-          p.src = '/__uv?t=' + Date.now();
-        } catch (e) {}
-      })();
-    </script>
+    <script is:inline src="/js/tools/sec-3.js" defer></script>
 </body>
 </html>

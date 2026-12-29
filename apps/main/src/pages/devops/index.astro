@@ -59,27 +59,7 @@ const collectionSchema = {
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jsonversal.com/devops/">
 <script type="application/ld+json" set:html={JSON.stringify(collectionSchema)}></script>
-  <script is:inline>
-      (function () {
-        var KEY = 'versal-theme', root = document.documentElement;
-        function sys(){ return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
-        function stored(){ try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; } }
-        function paint(t){ root.setAttribute('data-theme', t); }
-        paint(stored() || sys());
-        window.__versalTheme = {
-          key: KEY,
-          current: function(){ return root.getAttribute('data-theme') || 'dark'; },
-          set: function(t){ paint(t); try { localStorage.setItem(KEY, t); } catch (e) {} },
-          reset: function(){ try { localStorage.removeItem(KEY); } catch (e) {} paint(sys()); }
-        };
-        if (window.matchMedia) {
-          var mq = window.matchMedia('(prefers-color-scheme: light)');
-          var onChange = function(){ if (!stored()) paint(sys()); };
-          if (mq.addEventListener) mq.addEventListener('change', onChange);
-          else if (mq.addListener) mq.addListener(onChange);
-        }
-      })();
-    </script>
+  <script is:inline src="/js/tools/devops.js" defer></script>
   <link rel="stylesheet" href="/css/versal-uifix.css?v=26166e72">
   <script is:inline src="/js/versal-uifix.js" defer></script>
 <meta property="og:image" content="https://jsonversal.com/og/devops.jpg">
@@ -266,58 +246,8 @@ features:
   </div>
 </footer>
 
-<script is:inline>
-(function(){
-  var btn=document.getElementById('vTheme');
-  if(btn){btn.addEventListener('click',function(){var api=window.__versalTheme;if(api)api.set(api.current()==='dark'?'light':'dark');});}
-  var yi=document.getElementById('yamlIn'),jo=document.getElementById('jsonOut');
-  function yamlToJson(y){
-    var lines=y.replace(/\t/g,'  ').split('\n').filter(function(l){return l.trim() && !l.trim().startsWith('#');});
-    var out=[], stack=[{indent:-1,arr:false,key:null,obj:{}}], cur=stack[0].obj;
-    lines.forEach(function(line){
-      var ind=0; while(line[ind]==' ') ind++;
-      var body=line.slice(ind);
-      while(stack.length>1 && ind<=stack[stack.length-1].indent){ stack.pop(); cur=stack[stack.length-1].obj; }
-      var top=stack[stack.length-1];
-      if(body.trimStart().startsWith('- ')){
-        var v=body.trimStart().slice(2).trim();
-        if(top.arr) top.arr.push(/^[a-z0-9_]+:/i.test(v)?'':parseVal(v));
-      } else {
-        var m=body.match(/^([\w\-]+)\s*:\s*(.*)$/);
-        if(!m) return;
-        var k=m[1], v=m[2].trim();
-        if(v===''){
-          var holder={indent:ind,arr:false,key:k,obj:{}};
-          stack.push(holder); cur=k;
-        } else {
-          top.obj[k]=parseVal(v);
-        }
-      }
-    });
-    function parseVal(v){
-      if(v==='true') return true;
-      if(v==='false') return false;
-      if(v==='null') return null;
-      if(/^-?\d+$/.test(v)) return parseInt(v);
-      if(/^-?\d*\.\d+$/.test(v)) return parseFloat(v);
-      return v.replace(/^["']|["']$/g,'');
-    }
-    return JSON.stringify(cur,null,2);
-  }
-  function recalc(){ try{ jo.value=yamlToJson(yi.value);}catch(e){jo.value='// '+e.message;} }
-  if(yi) yi.addEventListener('input',recalc);
-  recalc();
-})();
-</script>
+<script is:inline src="/js/tools/devops-2.js" defer></script>
     <!-- First-party anonymous visit count (edge endpoint /__uv). Cookieless, no third party. -->
-    <script is:inline>
-      (function () {
-        try {
-          var p = new Image(1, 1);
-          p.referrerPolicy = 'no-referrer';
-          p.src = '/__uv?t=' + Date.now();
-        } catch (e) {}
-      })();
-    </script>
+    <script is:inline src="/js/tools/devops-3.js" defer></script>
 </body>
 </html>

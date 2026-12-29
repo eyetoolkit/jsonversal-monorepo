@@ -89,6 +89,11 @@ jobs:
         run: node tools/check-og-images.mjs
 
       # 门禁：性能预算（与 main-gate 同一脚本）
+      # 门禁:内联脚本必须全部命中 CSP sha256 白名单,白名单无死条目。
+      # 防止改了 theme 等内联脚本忘记同步 _headers → 上线后被 CSP 拦截。
+      - name: Inline script CSP check
+        run: node tools/check-inline-csp.mjs
+
       - name: Performance budget check
         run: node tools/check-perf-budget.mjs
 

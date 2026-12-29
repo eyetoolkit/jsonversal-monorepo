@@ -121,14 +121,36 @@ for (const section of SECTIONS) {
     const html = fs.readFileSync(file, 'utf8');
 
     const scripts = [];
+    const chunkCodes = [];
     (() => {
       try {
         const d0 = new JSDOM(html);
         const all = [...d0.window.document.querySelectorAll('script')];
         d0.window.close();
+        // dist 根:向上找含 _astro 的祖先目录
+        let distRoot = path.dirname(file);
+        while (!fs.existsSync(path.join(distRoot, '_astro'))) distRoot = path.dirname(distRoot);
         for (const s of all) {
           const type = (s.getAttribute('type') || '').toLowerCase();
-          if (type && !type.includes('javascript')) continue;
+          if (type && !type.includes('javascript') && type !== 'module') continue;
+          const src = s.getAttribute('src');
+          if (src) {
+            // 外链脚本 jsdom 不会加载:从 dist 读出内容,由 load 阶段手动 eval
+            const clean = src.split('?')[0].replace(/^\/+/, '');
+            const fp = path.join(distRoot, clean);
+            if (fs.existsSync(fp)) {
+              const code = fs.readFileSync(fp, 'utf8');
+              if (/^\s*(import|export)[\s{ ']/m.test(code)) {
+                scripts.push('throw new Error("chunk contains ESM import/export: ' + src + '")');
+              } else {
+                scripts.push(code);
+                chunkCodes.push(code);
+              }
+            } else {
+              scripts.push('throw new Error("missing external script file: ' + src + '")');
+            }
+            continue;
+          }
           const t = s.textContent.trim();
           if (t) scripts.push(t);
         }
@@ -173,6 +195,11 @@ for (const section of SECTIONS) {
       continue;
     }
     win.addEventListener('error', e => { if (!loadErr && e && e.message) loadErr = e.message; });
+
+    // 外链 chunk 在浏览器里是 module defer 执行;jsdom 不加载 src,这里按 DOM 顺序手动 eval
+    for (const code of chunkCodes) {
+      try { win.eval(code); } catch (e) { if (!loadErr) loadErr = 'chunk-exec: ' + (e.message || String(e)); }
+    }
 
     const doc = win.document;
     out.load = loadErr ? ('load-err: ' + loadErr) : 'ok';
