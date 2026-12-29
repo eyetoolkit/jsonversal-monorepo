@@ -88,6 +88,10 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
       <a href="/contact/">Contact</a>
     </nav>
     <div class="v-header__end">
+      <button class="v-header-search" type="button" data-search-trigger aria-haspopup="dialog" aria-label="Search tools">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+        <kbd aria-hidden="true">⌘K</kbd>
+      </button>
       <button class="v-theme" id="vTheme" aria-label="Toggle theme">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
       </button>
@@ -111,9 +115,16 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
 <main id="main" tabindex="-1">
 
 <section class="v-hero v-wrap">
+  <span class="v-badge-trust"><span class="dot" aria-hidden="true"></span>100% in your browser — no uploads, ever</span>
   <span class="v-hero__kicker">{toolCount} JSON &amp; LLM tools · Web Crypto API · zero upload</span>
   <h1>JSON that runs in your browser.</h1>
   <p class="v-hero__sub">Format, validate, transform, generate schemas, count LLM tokens. No sign-up, no upload, no API key. Your JSON never leaves your tab.</p>
+
+  <button class="v-searchbtn" type="button" data-search-trigger aria-haspopup="dialog" aria-label="Search all tools">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+    <span>Search {toolCount} tools… try “jwt”, “uuid”, “regex”</span>
+    <kbd aria-hidden="true">⌘K</kbd>
+  </button>
 
   <div class="v-demo" role="region" aria-label="Try the JSON formatter">
     <div class="v-demo__head"><span class="dot"></span>JSON formatter · live</div>
@@ -154,8 +165,16 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
       <div class="v-trust__lbl">Web Crypto, File, Clipboard APIs. Nothing uploaded.</div>
     </div>
     <div class="v-trust__item">
-      <div class="v-trust__num">0<small>sign-up, telemetry, quota</small></div>
-      <div class="v-trust__lbl">No accounts. No third-party CDN. GDPR-friendly by design.</div>
+      <div class="v-trust__num">0<small>cookies</small></div>
+      <div class="v-trust__lbl">No cookie banner needed — we set nothing at all.</div>
+    </div>
+    <div class="v-trust__item">
+      <div class="v-trust__num">0<small>trackers</small></div>
+      <div class="v-trust__lbl">No analytics scripts. One cookieless visit counter, that's it.</div>
+    </div>
+    <div class="v-trust__item">
+      <div class="v-trust__num">AA<small>WCAG 2.1</small></div>
+      <div class="v-trust__lbl">Contrast-checked dual themes, keyboard-first, reduced-motion safe.</div>
     </div>
   </div>
 </section>
@@ -235,7 +254,7 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px">
     <div>
-      <h3 style="font-size:13px;color:#5b6b82;font-weight:600;margin:0 0 10px">JSONversal</h3>
+      <h3 style="font-size:13px;color:var(--v-mute);font-weight:600;margin:0 0 10px">JSONversal</h3>
       <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
         <li><a href="/tools/json-formatter/" style="color:#4338ca;font-size:14px">JSON Formatter</a></li>
         <li><a href="/tools/json-schema-generator/" style="color:#4338ca;font-size:14px">Schema Generator</a></li>
@@ -346,6 +365,9 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
           <li><a href="/privacy">Privacy</a></li>
           <li><a href="/terms">Terms</a></li>
           <li><a href="/licenses">Licenses</a></li>
+          <li><a href="/trust/">Trust center</a></li>
+          <li><a href="https://github.com/eyetoolkit" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://x.com/versal_json" target="_blank" rel="noopener">X / Twitter</a></li>
         </ul>
       </div>
     </div>
@@ -357,6 +379,17 @@ const CATALOG_GRID = _CATALOG_BRANDS.map(b => {
   </div>
 </footer>
 
+<dialog id="search-modal" class="v-search-modal" data-src="/js/versal-tools-data.js" aria-label="Search tools">
+  <div class="v-search-modal__head">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+    <input id="search-input" type="search" placeholder="Search tools…" autocomplete="off" spellcheck="false" aria-label="Search tools">
+    <kbd aria-hidden="true">esc</kbd>
+  </div>
+  <ul id="search-results" class="v-search-modal__list" aria-live="polite"></ul>
+  <div id="search-empty" class="v-search-modal__empty" hidden>No tools match. Try: json, jwt, uuid, regex…</div>
+  <div class="v-search-modal__foot"><span>↑↓ navigate</span><span>↵ open</span><span>esc close</span><span style="margin-left:auto">⌘K toggle</span></div>
+</dialog>
+<script is:inline src="/js/versal-search-modal.js" defer></script>
 <script is:inline src="/js/tools/index.astro-2.js" defer></script>
     <!-- First-party anonymous visit count (edge endpoint /__uv). Cookieless, no third party. -->
     <script is:inline src="/js/tools/index.astro-3.js" defer></script>
