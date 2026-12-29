@@ -5,7 +5,7 @@
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "jsonversal-mcp": "dist/index.js"
+    "jsonversal-mcp": "dist/stdio.js"
   },
   "files": [
     "dist",
@@ -19,8 +19,9 @@
   },
   "scripts": {
     "build": "tsc",
+    "prepack": "npm run build",
     "start": "node dist/index.js",
-    "start:mcp": "STDOUT_MODE=mcp node dist/index.js",
+    "start:mcp": "node dist/stdio.js",
     "dev": "tsx src/index.ts",
     "test": "node test.mjs && node test-extra.mjs && node test-batch2.mjs",
     "test:mcp": "node test-mcp.mjs"
@@ -34,5 +35,21 @@
     "@types/node": "^22.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
-  }
+  },
+  "homepage": "https://jsonversal.com/mcp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eyetoolkit/jsonversal-monorepo.git",
+    "directory": "packages/jsonversal-mcp-server"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "json",
+    "json-schema",
+    "jsonpath",
+    "claude",
+    "devtools"
+  ]
 }

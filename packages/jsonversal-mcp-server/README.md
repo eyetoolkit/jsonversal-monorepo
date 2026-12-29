@@ -1,179 +1,186 @@
 # @jsonversal/mcp-server
 
-JSON / 编码 / 转换 / 生成 / 运维 全家桶 — 50 个确定性工具，专为 AI Agent 设计。MCP Server（stdio）+ REST API（HTTP）双模版。
+50 deterministic developer, data and security tools exposed over the [Model Context Protocol](https://modelcontextprotocol.io/) (stdio) — plus an optional self-hosted HTTP REST mode. Built for AI coding agents such as Claude Desktop, Cursor and other MCP clients.
 
-> 所有工具均为纯函数、服务端运行、零外部依赖、无网络请求、无状态。Agent 可安全调用。
+All tool logic runs **locally as pure, stateless functions** inside the server process: formatting, validation, hashing, JWT signing/decoding, cron/CIDR math and code generation. The tools make no external network requests of their own.
 
-## 工具清单（50）
+> **Privacy model (stdio mode):** when run via `npx` or `node dist/stdio.js` on your own machine, the MCP server reads requests from its stdin and writes responses to its stdout — your tool inputs and results are not uploaded to a JSONversal server by this package. Note that your MCP client (Claude Desktop, Cursor, etc.) still sees tool arguments and results and may send them to its configured LLM provider under that client's privacy policy. Do not paste production secrets into any AI client session.
 
-### JSON 核心
-| 工具 | MCP name | 说明 |
-|------|----------|------|
-| JSON 格式化 | `json_format` | 缩进美化 |
-| JSON 验证 | `json_validate` | 语法 + JSON Schema |
-| JSON 压缩 | `json_minify` | 去空格 |
-| JSON 差异 | `json_diff` | 两 JSON 对比 |
-| JSON → Zod | `json_to_zod` | 生成 Zod Schema |
-| JSON → TypeScript | `json_to_typescript` | 生成 TS 类型（数组含对象用 union，保证可编译） |
-| JSON → Python | `json_to_python` | 生成合法 Python dict |
-| JSON → Pydantic | `json_to_pydantic` | 生成 Pydantic v2 模型（支持嵌套/数组） |
-| Token 估算 | `json_token_count` | LLM token 粗估（标注为估算值） |
-| JSONPath 查询 | `jsonpath_query` | 子集：$.a.b / [n] / [*] / ..递归 / [?(@.k>1)] 过滤 |
-| JSON 修复 | `json_repair` | 注释 / 单引号 / 裸键 / 尾逗号 / Python 字面量 / 未闭合括号 |
-| JSON 键排序 | `json_sort_keys` | 递归排序（asc / desc） |
-| JSON 统计 | `json_stats` | 节点数、深度、最大数组/对象、唯一键、字节数 |
-| JSON 转义 | `json_escape` | 字符串字面量转义 / 反转义 |
-| JSONL 校验 | `jsonl_format` | 逐行报错，可选丢弃非法行 |
-| JSON Schema 推断 | `json_schema_generate` | draft-07，数组内对象形状合并 |
+## Quick start (`npx` stdio)
 
-### 代码生成 / 格式转换
-| 工具 | MCP name | 说明 |
-|------|----------|------|
-| JSON → Go | `json_to_go` | struct + json tag，嵌套/切片/Root 最后 |
-| JSON → Java | `json_to_java` | public 字段 + 静态内部类 |
-| JSON → C# | `json_to_csharp` | `[JsonPropertyName]`，System.Text.Json |
-| JSON → Rust | `json_to_rust` | serde derive + rename，snake_case |
-| JSON → Kotlin | `json_to_kotlin` | data class + Gson @SerializedName |
-| JSON → YAML | `json_to_yaml` | block 风格，按需加引号 |
-| XML → JSON | `xml_to_json` | @属性 / #text / 重复标签变数组 |
-| JSON → XML | `json_to_xml` | 与 xml_to_json 互逆 |
-| XML 格式化 | `xml_format` | 缩进 + 标签闭合校验 |
-| SQL 格式化 | `sql_format` | 关键字大写、子句换行、SELECT 列分行 |
-| HTML 转义 | `html_escape` | 命名/数字实体 |
-| 文本差异 | `text_diff` | 行级 LCS + unified diff |
-| 大小写转换 | `case_convert` | camel/pascal/snake/kebab/constant/dot/title… |
+Requires Node.js **18 or newer** (`node -v`). Once published to npm, no global install is needed.
 
-### 编码 / 转换
-| 工具 | MCP name | 说明 |
-|------|----------|------|
-| Base64 编码 | `base64_encode` | UTF-8 安全 |
-| Base64 解码 | `base64_decode` | 支持 URL-safe |
-| URL 编码 | `url_encode` | encodeURIComponent |
-| URL 解码 | `url_decode` | decodeURIComponent |
-| 进制转换 | `number_base` | 2..36 进制（BigInt 无精度损失） |
-| 时间戳转换 | `timestamp_convert` | Unix 秒/毫秒 ↔ ISO/UTC |
-| CSV → JSON | `csv_to_json` | 支持引号/转义/换行 |
-| JSON → CSV | `json_to_csv` | 数组对象 → 表头 CSV |
+### Claude Desktop
 
-### 运维 / 安全
-| 工具 | MCP name | 说明 |
-|------|----------|------|
-| Cron 解析 | `cron_parse` | 5 字段校验 + 下次执行时间（UTC）+ 英文描述 |
-| CIDR 计算 | `cidr_calc` | IPv4 网络/广播/掩码/可用主机/包含判断 |
-| Basic Auth | `basic_auth` | RFC 7617 Authorization 头 |
-| HMAC | `hmac_generate` | sha256/sha1/sha384/sha512/md5，hex + base64 |
-| 哈希识别 | `hash_identify` | 长度/字符集/crypt 前缀识别算法 |
-| JWT 签发 | `jwt_sign` | HS256/HS384/HS512，可选 expiresIn |
+Edit `claude_desktop_config.json` (Settings → Developer → Edit Config):
 
-### 生成 / 安全
-| 工具 | MCP name | 说明 |
-|------|----------|------|
-| 正则测试 | `regex_test` | pattern 测试 + 捕获组 |
-| JWT 解码 | `jwt_decode` | header/payload/过期 |
-| BCrypt 验证 | `bcrypt_verify` | 密码比对 |
-| 哈希生成 | `hash_generate` | MD5/SHA/BCrypt |
-| UUID 生成 | `uuid_generate` | v4 / v7 |
-| 随机 Token | `random_token` | hex / base64 / base64url |
-| 密码生成 | `password_generate` | 强随机，每类字符至少一个 |
-
-## 部署
-
-### Render（推荐）
-
-```bash
-# 1. Fork 或上传到 GitHub
-
-# 2. Connect GitHub repo on Render
-#    - Build command: npm install && npm run build
-#    - Start command: STDOUT_MODE=http npm start
-#    - Environment: Node
-#    - Health check: /health
-
-# 3. 环境变量
-STDOUT_MODE=http   # HTTP 模式
-PORT=10000         # Render 分配端口
-NODE_ENV=production
+```json
+{
+  "mcpServers": {
+    "jsonversal": {
+      "command": "npx",
+      "args": ["-y", "@jsonversal/mcp-server"]
+    }
+  }
+}
 ```
 
-或直接用 `render.yaml` 推送到 Render：
+Restart Claude Desktop and confirm `jsonversal` appears under connected MCP servers.
 
-```bash
-# Install Render CLI
-npm install -g @render/comploy
+### Cursor
 
-# Deploy
-render deploy
+Add to `.cursor/mcp.json` in a project (or `~/.cursor/mcp.json` globally):
+
+```json
+{
+  "mcpServers": {
+    "jsonversal": {
+      "command": "npx",
+      "args": ["-y", "@jsonversal/mcp-server"]
+    }
+  }
+}
 ```
 
-### Railway
+**Windows note:** if your client cannot spawn `npx` directly (`ENOENT` or spawn failure on Windows), wrap it through `cmd`:
+
+```json
+{
+  "mcpServers": {
+    "jsonversal": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@jsonversal/mcp-server"]
+    }
+  }
+}
+```
+
+### Running from a local clone (before npm publication)
+
+Build once and point your MCP client directly at `dist/stdio.js`:
 
 ```bash
-# 1. railway login
-railway login
-
-# 2. railway init
 cd packages/jsonversal-mcp-server
-railway init
-
-# 3. railway up
-railway up
-
-# 4. Set environment
-railway env set STDOUT_MODE=http
+npm install
+npm run build
 ```
 
-### Docker
-
-```bash
-docker build -t jsonversal-mcp .
-docker run -p 3000:3000 -e STDOUT_MODE=http jsonversal-mcp
+```json
+{
+  "mcpServers": {
+    "jsonversal": {
+      "command": "node",
+      "args": ["/absolute/path/to/jsonversal-monorepo/packages/jsonversal-mcp-server/dist/stdio.js"]
+    }
+  }
+}
 ```
 
-## 使用
+The `jsonversal-mcp` bin (`dist/stdio.js`) always speaks MCP JSON-RPC on stdin/stdout. It deliberately ignores `STDOUT_MODE`/`STDIO_MODE` so an environment variable left over from an HTTP deployment cannot break stdio connections.
 
-### MCP 模式（stdio）
+## The 50 tools
 
-```bash
-# Claude Desktop 等 MCP 客户端
-STDOUT_MODE=mcp node dist/index.js
-```
+### JSON core
+| Tool | MCP name | What it does |
+|------|----------|--------------|
+| JSON format | `json_format` | Pretty-print JSON with indent (0–8) |
+| JSON validate | `json_validate` | Syntax check plus JSON Schema validation |
+| JSON minify | `json_minify` | Strip whitespace |
+| JSON diff | `json_diff` | Structural diff between two JSON values |
+| JSON → Zod | `json_to_zod` | Generate a Zod schema |
+| JSON → TypeScript | `json_to_typescript` | Generate TS interfaces/types (union for heterogeneous arrays) |
+| JSON → Python | `json_to_python` | Generate a Python dict literal |
+| JSON → Pydantic | `json_to_pydantic` | Generate Pydantic v2 models (nested objects and arrays) |
+| Token estimate | `json_token_count` | Rough LLM token count (labelled as an estimate) |
+| JSONPath query | `jsonpath_query` | Subset: `$.a.b`, `[n]`, `[*]`, `..` recursive, `[?(@.k>1)]` filters |
+| JSON repair | `json_repair` | Comments, single quotes, unquoted keys, trailing commas, Python literals, unclosed brackets |
+| JSON sort keys | `json_sort_keys` | Recursive key sort (asc / desc) |
+| JSON stats | `json_stats` | Node count, depth, max array/object size, unique keys, bytes |
+| JSON escape | `json_escape` | Escape / unescape string literals |
+| JSONL format | `jsonl_format` | Line-by-line validation and formatting, optional drop of bad lines |
+| JSON Schema infer | `json_schema_generate` | Draft-07 schema inference, merging object shapes inside arrays |
 
-### HTTP 模式（REST API）
+### Code generation & conversion
+| Tool | MCP name | What it does |
+|------|----------|--------------|
+| JSON → Go | `json_to_go` | Structs with `json` tags, nested slices, Root last |
+| JSON → Java | `json_to_java` | Public fields plus static inner classes |
+| JSON → C# | `json_to_csharp` | `[JsonPropertyName]` attributes for `System.Text.Json` |
+| JSON → Rust | `json_to_rust` | serde derive with snake_case renames |
+| JSON → Kotlin | `json_to_kotlin` | Data classes with Gson `@SerializedName` |
+| JSON → YAML | `json_to_yaml` | Block-style YAML, quotes only when needed |
+| XML → JSON | `xml_to_json` | `@attr` / `#text` convention, repeated tags become arrays |
+| JSON → XML | `json_to_xml` | Inverse of `xml_to_json` |
+| XML format | `xml_format` | Indent XML and validate tag nesting |
+| SQL format | `sql_format` | Keyword casing, clause breaks, SELECT column lines |
+| HTML escape | `html_escape` | Named and numeric entities |
+| Text diff | `text_diff` | Line-level LCS plus unified diff output |
+| Case convert | `case_convert` | camel / pascal / snake / kebab / constant / dot / title |
+
+### Encoding & conversion
+| Tool | MCP name | What it does |
+|------|----------|--------------|
+| Base64 encode | `base64_encode` | UTF-8 safe |
+| Base64 decode | `base64_decode` | Standard and URL-safe input |
+| URL encode | `url_encode` | `encodeURIComponent` |
+| URL decode | `url_decode` | `decodeURIComponent` |
+| Number base | `number_base` | Bases 2–36 using BigInt (no precision loss) |
+| Timestamp convert | `timestamp_convert` | Unix seconds / milliseconds ↔ ISO / UTC |
+| CSV → JSON | `csv_to_json` | Handles quotes, escapes and embedded newlines |
+| JSON → CSV | `json_to_csv` | Array of objects to header CSV |
+
+### DevOps & security
+| Tool | MCP name | What it does |
+|------|----------|--------------|
+| Cron parse | `cron_parse` | 5-field validation, next run times (UTC) and English description |
+| CIDR calculate | `cidr_calc` | IPv4 network / broadcast / mask / host range / containment |
+| Basic Auth | `basic_auth` | RFC 7617 `Authorization` header |
+| HMAC | `hmac_generate` | sha256 / sha1 / sha384 / sha512 / md5, hex + base64 |
+| Hash identify | `hash_identify` | Guess hash family from length, charset or crypt prefix |
+| JWT sign | `jwt_sign` | HS256 / HS384 / HS512 signing, optional `expiresIn` |
+| Regex test | `regex_test` | Pattern matching and capture groups |
+| JWT decode | `jwt_decode` | Decode header/payload and check `exp` (does not verify signature) |
+| BCrypt verify | `bcrypt_verify` | Password comparison against a bcrypt hash |
+| Hash generate | `hash_generate` | MD5 / SHA family / BCrypt digests |
+| UUID generate | `uuid_generate` | UUID v4 and v7 |
+| Random token | `random_token` | Hex, base64 or base64url tokens |
+| Password generate | `password_generate` | Strong random password with at least one char of each selected class |
+
+Related web tools (client-side, browser): https://jsonversal.com/ — MCP overview page: https://jsonversal.com/mcp/
+
+## Self-hosted HTTP (REST) mode
+
+HTTP mode is opt-in and intended for self-hosting on Render, Railway or Docker. It is **not** started when invoked as `jsonversal-mcp` or through `start:mcp`.
 
 ```bash
 STDOUT_MODE=http PORT=3000 node dist/index.js
+# or: npm start   (then set STDOUT_MODE=http in the environment)
 ```
 
-### HTTP API 调用
+Endpoints:
 
 ```bash
-# 健康检查
 curl http://localhost:3000/health
-
-# 工具列表
 curl http://localhost:3000/tools
-
-# JSON 格式化
 curl -X POST http://localhost:3000/json_format \
   -H "Content-Type: application/json" \
   -d '{"json":"{\"ok\":true}","indent":2}'
-
-# JWT 解码
-curl -X POST http://localhost:3000/jwt_decode \
-  -H "Content-Type: application/json" \
-  -d '{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"}'
 ```
 
-## MCP 注册
+Deploy configs included: `Dockerfile` (`ENV STDOUT_MODE=http`), `render.yaml` and `railway.json`. HTTP mode binds `0.0.0.0` on `PORT` and sets permissive CORS headers; put an authenticated reverse proxy or private network boundary in front of it if exposed beyond localhost, since endpoints such as `hash_generate` and `jwt_sign` are unauthenticated compute endpoints.
 
-提交到 [modelcontextprotocol.io/registry](https://modelcontextprotocol.io/registry) 让 Agent 自动发现。
-
-## 开发
+## Development and tests
 
 ```bash
-pnpm install
-pnpm run dev     # tsx watch
-pnpm run build   # tsc
-pnpm run test    # handler tests (test.mjs + test-extra.mjs + test-batch2.mjs)
-STDOUT_MODE=http pnpm start
+npm install
+npm run build        # tsc -> dist/index.js and dist/stdio.js
+npm test             # handler suites (all exit non-zero on failure)
+npm run test:mcp     # full MCP stdio JSON-RPC integration test
 ```
+
+## Maintainer release checklist
+
+- Package name `@jsonversal/mcp-server` (`publishConfig.access: "public"`). `npm pack` runs `tsc` automatically via `prepack` and ships only `dist/` and `README.md`.
+- This package is **not published on npm yet** (registry returned 404 on 2026-12-29). Until it is published, clients must use the local `node /abs/path/dist/stdio.js` configuration above.
+- Before publishing: run `npm login` with the account that owns or creates the `@jsonversal` npm scope, add a root `LICENSE` file if you want an explicit open-source license (none is bundled in the repository today), then run `npm publish` from this directory.
+- Note that pushes to the monorepo's `main` branch touching `packages/jsonversal-mcp-server/**` also trigger `.github/workflows/mcp-server-deploy.yml` (Railway/Render). Keep that in mind before merging packaging-only PRs.

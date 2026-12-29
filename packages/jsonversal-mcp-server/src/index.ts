@@ -3,6 +3,8 @@
 // MCP Protocol: JSON-RPC 2.0 over stdio + HTTP server
 
 import { createHash } from 'crypto';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { extraHandlers, extraTools } from './tools-extra.js';
 import { dataHandlers, dataTools } from './tools-data.js';
@@ -400,7 +402,8 @@ function handleStdioRequest(req) {
   for (const resp of responses) sendResponse(resp);
 }
 
-function startStdio() {
+export function startMcpStdio() {
+  process.stderr.write('jsonversal MCP Server ready (stdio)\n');
   let buffer = '';
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', (chunk) => {
@@ -488,7 +491,7 @@ async function handleHttpRequest(req, res) {
   }
 }
 
-async function startHttpServer() {
+export async function startHttpServer() {
   const port = parseInt(process.env.PORT || '3000');
   const http = await import('node:http');
   return new Promise((resolve: (v: void) => void) => {
@@ -506,13 +509,20 @@ async function startHttpServer() {
 
 // ─── Entry Point ───────────────────────────────────────────
 
+export function isMainEntry(entryUrl: string): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(entryUrl)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
 const MODE = process.env.STDIO_MODE || process.env.STDOUT_MODE || 'mcp';
-const isEntry = !!process.argv[1] && process.argv[1].endsWith('index.js');
-if (isEntry) {
+if (isMainEntry(import.meta.url)) {
   if (MODE === 'http') {
     startHttpServer();
   } else {
-    startStdio();
-    process.stderr.write('jsonversal MCP Server ready (stdio)\n');
+    startMcpStdio();
   }
 }

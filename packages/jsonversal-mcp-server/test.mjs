@@ -2,14 +2,17 @@
 // Test script: runs handlers directly without network
 import { handlers } from './dist/index.js';
 
+let pass = 0, fail = 0;
 function test(name, fn, expectError = false) {
   try {
     const result = fn();
     const hasError = !!(result && result.error);
     const ok = expectError ? hasError : (result && !result.error);
+    if (ok) pass++; else fail++;
     console.log(`${ok ? '✓' : '✗'} ${name}${expectError ? ' (expects error)' : ''}`);
     if (!ok) console.log('  Result:', JSON.stringify(result, null, 2));
   } catch (e) {
+    fail++;
     console.log(`✗ ${name}: ${e.message}`);
   }
 }
@@ -61,4 +64,5 @@ test('hash sha256', () => handlers.hash_generate({ text: 'hello world', algorith
 test('hash md5', () => handlers.hash_generate({ text: 'hello', algorithm: 'md5' }));
 test('hash bcrypt', () => handlers.hash_generate({ text: 'password', algorithm: 'bcrypt' }));
 
-console.log('\nDone.\n');
+console.log(`\n=== test.mjs TOTAL: ${pass} passed, ${fail} failed ===\n`);
+process.exit(fail ? 1 : 0);
