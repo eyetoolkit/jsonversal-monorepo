@@ -1,0 +1,51 @@
+---
+// Single theme owner for every Astro page (BaseLayout + standalone landings).
+// Rendered in <head> with inline, synchronous JS so html[data-theme] is set
+// before first paint (no FOUC). Behaviour matches mQuickCalc:
+//   saved choice (localStorage) > system prefers-color-scheme > light default
+// The toggle button itself lives in ThemeToggle.astro; its click handler is
+// /js/versal-theme-toggle.js (deferred).
+---
+<script is:inline>
+  (function () {
+    var KEY = 'versal-theme';
+    var root = document.documentElement;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    function systemTheme() {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'dark';
+    }
+    function stored() {
+      try {
+        var v = localStorage.getItem(KEY);
+        return v === 'light' || v === 'dark' ? v : null;
+      } catch (e) { return null; }
+    }
+    function paint(theme) {
+      root.setAttribute('data-theme', theme);
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0b0d12');
+      try {
+        document.dispatchEvent(new CustomEvent('versal:themechange', { detail: { theme: theme } }));
+      } catch (e) {}
+    }
+    paint(stored() || systemTheme());
+
+    window.__versalTheme = {
+      key: KEY,
+      current: function () { return root.getAttribute('data-theme') || 'dark'; },
+      /* manual choice: persist to localStorage and stop following the system */
+      set: function (theme) { paint(theme); try { localStorage.setItem(KEY, theme); } catch (e) {} },
+      /* clear manual choice and fall back to the system preference */
+      reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} paint(systemTheme()); }
+    };
+
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: light)');
+      var onChange = function () { if (!stored()) paint(systemTheme()); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+  })();
+</script>
+<script is:inline src="/js/versal-theme-toggle.js" defer></script>

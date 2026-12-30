@@ -1,6 +1,8 @@
 ---
 import '@versal/ui/versal-brand.css';
 import { allTools } from '@versal/config/all-tools';
+import ThemeInit from '@versal/ui/ThemeInit.astro';
+import ThemeToggle from '@versal/ui/ThemeToggle.astro';
 
 const toolCount = allTools.filter(t => t.section === 'devops').length;
 
@@ -60,6 +62,7 @@ const collectionSchema = {
 <meta property="og:url" content="https://jsonversal.com/devops/">
 <script type="application/ld+json" set:html={JSON.stringify(collectionSchema)}></script>
   <script is:inline src="/js/tools/devops.js" defer></script>
+  <ThemeInit />
   <link rel="stylesheet" href="/css/versal-uifix.css?v=26166e72">
   <script is:inline src="/js/versal-uifix.js" defer></script>
 <meta property="og:image" content="https://jsonversal.com/og/devops.jpg">
@@ -86,9 +89,7 @@ const collectionSchema = {
       <a href="/contact/">Contact</a>
     </nav>
     <div class="v-header__end">
-      <button class="v-theme" id="vTheme" aria-label="Toggle theme">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-      </button>
+      <ThemeToggle />
       <details class="v-matrix-btn">
         <summary>All products <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></summary>
         <div class="v-matrix-pop">

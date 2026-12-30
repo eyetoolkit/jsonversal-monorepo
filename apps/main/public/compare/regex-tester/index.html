@@ -78,7 +78,13 @@ tr:last-child td{border-bottom:none}
 .related strong{display:block;color:var(--cmp-link);font-size:15px;margin-bottom:2px}
 .related span{font-size:13.5px;color:var(--cmp-muted)}
 footer{border-top:1px solid var(--cmp-line);margin-top:48px;padding:24px 0;color:var(--cmp-muted);font-size:14px}
-@media(max-width:640px){h1{font-size:30px}th,td{padding:10px;font-size:13.5px}header.top nav{width:100%;margin-left:0}}</style>
+@media(max-width:640px){h1{font-size:30px}th,td{padding:10px;font-size:13.5px}header.top nav{width:100%;margin-left:0}}.v-theme{margin-left:auto;width:36px;height:36px;padding:0;border:1px solid var(--cmp-line);background:var(--cmp-bg);color:var(--cmp-muted);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;transition:background .15s,border-color .15s,color .15s}
+.v-theme:hover{background:var(--cmp-hover,#eef2ff);border-color:var(--cmp-brand);color:var(--cmp-ink)}
+.v-theme:focus-visible{outline:2px solid var(--cmp-brand);outline-offset:2px}
+.v-theme .icon-sun{display:none}
+html[data-theme="dark"] .v-theme .icon-sun{display:block}
+html[data-theme="dark"] .v-theme .icon-moon{display:none}
+</style>
 <meta property="og:image" content="https://jsonversal.com/og/compare-regex-tester.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -86,9 +92,10 @@ footer{border-top:1px solid var(--cmp-line);margin-top:48px;padding:24px 0;color
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jsonversal.com/og/compare-regex-tester.jpg">
 <meta name="twitter:image:alt" content="Regex Tester — jsonversal vs regex101 vs RegExr — free browser-based developer tools">
+<script src="/js/versal-theme-toggle.js" defer></script>
 </head>
 <body data-site="json">
-<header class="top"><div class="wrap"><a class="logo" href="https://jsonversal.com/">jsonversal</a> <span style="color:var(--cmp-muted)">/ comparisons</span><nav aria-label="Comparisons"><a href="/compare/">All comparisons</a><a href="/">Home</a><a href="/tools/">Tools</a></nav></div></header>
+<header class="top"><div class="wrap"><a class="logo" href="https://jsonversal.com/">jsonversal</a> <span style="color:var(--cmp-muted)">/ comparisons</span><nav aria-label="Comparisons"><a href="/compare/">All comparisons</a><a href="/">Home</a><a href="/tools/">Tools</a></nav></div><button class="v-theme" id="vTheme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></header>
 <main class="wrap">
 <h1>Regex Tester — jsonversal vs regex101 vs RegExr</h1>
 <p class="lede">Every regex tester shows you matches. The questions that matter are whether your pattern leaves the browser and whether it explains itself.</p>

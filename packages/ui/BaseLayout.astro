@@ -6,6 +6,7 @@ import Header from '@versal/ui/Header.astro';
 import Footer from '@versal/ui/Footer.astro';
 import ConsentBanner from '@versal/ui/ConsentBanner.astro';
 import SearchModal from '@versal/ui/SearchModal.astro';
+import ThemeInit from '@versal/ui/ThemeInit.astro';
 import RecentTools from '@versal/ui/RecentTools.astro';
 
 export interface Props {
@@ -278,48 +279,8 @@ const jsonLd = { "@context": "https://schema.org", "@graph": schemaEntries.map(s
         Mono/Italic 由 @font-face + font-display: swap 按需加载，避免与 CSS/主文档竞争带宽 */}
     <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
 
-    {/* 主题初始化 —— 必须内联且在 <head>，避免首屏闪烁（FOUC）。
-        优先级：用户手动选择（localStorage）> 系统 prefers-color-scheme。
-        未选择时跟随系统，并在系统主题变化时实时同步。 */}
-    <script is:inline>
-      (function () {
-        var KEY = 'versal-theme';
-        var root = document.documentElement;
-        var meta = document.getElementById('meta-theme-color');
-        function systemTheme() {
-          return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-            ? 'light'
-            : 'dark';
-        }
-        function stored() {
-          try {
-            var v = localStorage.getItem(KEY);
-            return v === 'light' || v === 'dark' ? v : null;
-          } catch (e) { return null; }
-        }
-        function paint(theme) {
-          root.setAttribute('data-theme', theme);
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0b0d12');
-        }
-        paint(stored() || systemTheme());
-
-        window.__versalTheme = {
-          key: KEY,
-          current: function () { return root.getAttribute('data-theme') || 'dark'; },
-          /* 手动切换：写入 localStorage，之后不再跟随系统 */
-          set: function (theme) { paint(theme); try { localStorage.setItem(KEY, theme); } catch (e) {} },
-          /* 清除手动选择，回到跟随系统 */
-          reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} paint(systemTheme()); }
-        };
-
-        if (window.matchMedia) {
-          var mq = window.matchMedia('(prefers-color-scheme: light)');
-          var onChange = function () { if (!stored()) paint(systemTheme()); };
-          if (mq.addEventListener) mq.addEventListener('change', onChange);
-          else if (mq.addListener) mq.addListener(onChange);
-        }
-      })();
-    </script>
+    {/* 主题初始化（内联防闪烁引导 + 切换脚本）—— 共享组件，与四个独立 landing 页同一份实现 */}
+    <ThemeInit />
 
     <link rel="stylesheet" href="/css/versal-uifix.css?v=26166e72" />
     <script is:inline src="/js/versal-uifix.js" defer></script>

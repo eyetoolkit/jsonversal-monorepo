@@ -27,6 +27,12 @@ header.top .wrap{padding:14px 20px;display:flex;align-items:center;gap:10px;flex
 header.top nav{display:flex;align-items:center;gap:4px;margin-left:auto;flex-wrap:wrap}
 header.top nav a{min-height:44px;display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:600;color:var(--cmp-muted)}
 header.top nav a:hover{color:var(--cmp-link);background:var(--cmp-hover,#eef2ff)}
+.v-theme{margin-left:auto;width:36px;height:36px;padding:0;border:1px solid var(--cmp-line);background:var(--cmp-bg);color:var(--cmp-muted);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1;transition:background .15s,border-color .15s,color .15s}
+.v-theme:hover{background:var(--cmp-hover,#eef2ff);border-color:var(--cmp-brand);color:var(--cmp-ink)}
+.v-theme:focus-visible{outline:2px solid var(--cmp-brand);outline-offset:2px}
+.v-theme .icon-sun{display:none}
+html[data-theme="dark"] .v-theme .icon-sun{display:block}
+html[data-theme="dark"] .v-theme .icon-moon{display:none}
 .logo{font-weight:800;color:var(--cmp-link);font-size:18px;text-decoration:none}
 h1{font-size:clamp(32px,4.6vw,48px);font-weight:800;line-height:1.12;letter-spacing:-.025em;margin:8px 0}
 h2{font-size:clamp(21px,2.2vw,25px);margin:32px 0 10px}
@@ -220,7 +226,38 @@ function render(p) {
 <link rel="canonical" href="https://jsonversal.com/compare/${p.slug}/">
 <script type="application/ld+json" is:inline>${JSON.stringify(faqLd)}</script>
 <link rel="stylesheet" href="/css/versal-uifix.css">
-<script>(function(){var k="versal-theme",v=null;try{v=localStorage.getItem(k)}catch(e){}if(!v&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)v="light";document.documentElement.setAttribute("data-theme",v||"dark")})();</script>
+<script>
+  (function () {
+    var KEY = 'versal-theme';
+    var root = document.documentElement;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    function systemTheme() {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    function stored() {
+      try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; }
+    }
+    function paint(theme) {
+      root.setAttribute('data-theme', theme);
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0b0d12');
+      try { document.dispatchEvent(new CustomEvent('versal:themechange', { detail: { theme: theme } })); } catch (e) {}
+    }
+    paint(stored() || systemTheme());
+    window.__versalTheme = {
+      key: KEY,
+      current: function () { return root.getAttribute('data-theme') || 'dark'; },
+      set: function (theme) { paint(theme); try { localStorage.setItem(KEY, theme); } catch (e) {} },
+      reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} paint(systemTheme()); }
+    };
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: light)');
+      var onChange = function () { if (!stored()) paint(systemTheme()); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+  })();
+</script>
+<script src="/js/versal-theme-toggle.js" defer></script>
 <style>${CSS}</style>
 <meta property="og:image" content="https://jsonversal.com/og/compare-${p.slug}.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -231,7 +268,7 @@ function render(p) {
 <meta name="twitter:image:alt" content="${escape(p.title)} — free browser-based developer tools">
 </head>
 <body data-site="json">
-<header class="top"><div class="wrap"><a class="logo" href="https://jsonversal.com/">jsonversal</a> <span style="color:var(--cmp-muted)">/ comparisons</span><nav aria-label="Comparisons"><a href="/compare/">All comparisons</a><a href="/">Home</a><a href="/tools/">Tools</a></nav></div></header>
+<header class="top"><div class="wrap"><a class="logo" href="https://jsonversal.com/">jsonversal</a> <span style="color:var(--cmp-muted)">/ comparisons</span><nav aria-label="Comparisons"><a href="/compare/">All comparisons</a><a href="/">Home</a><a href="/tools/">Tools</a></nav><button class="v-theme" id="vTheme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button></div></header>
 <main class="wrap">
 <h1>${escape(p.title)}</h1>
 <p class="lede">${escape(p.lede)}</p>
